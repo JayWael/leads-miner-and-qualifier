@@ -120,6 +120,9 @@ page:
 - **Every number must fit 5 leads a day and 10,000.** Limits come from the user's settings. Bigger numbers get bigger steps
   on the + and - buttons, a separator, hours in place of minutes, a list with "and 800 more in your sheet", and a map in
   blocks. When you add a number, look at the page with both a tiny and a huge user.
+- **One area, two to four, and more are three different drawings.** One map has its words beside it. Two to four take the
+  whole width, so the words go above (beside them there was room for one word to a line). More are a list. After a change
+  here, look at the page with 1, 4 and 12 areas.
 - **It starts the same `miner run` a person types**, in its own process. It holds no rule of its own, so it can never
   disagree with the command line, and closing the page does not stop the run.
 - **It changes no answers.** A new area or sign has to be tested against Google first, which is Claude Code's conversation.

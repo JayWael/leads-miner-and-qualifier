@@ -122,6 +122,11 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 .ground figcaption b { display: block; font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
 .ground .legend { display: grid; margin-top: 12px; }
 .ground .hot-text { margin-top: 10px; }
+/* two to four maps take the whole width, so the words go above them: beside them they had one word to a line */
+.ground .land.many { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.many figcaption { order: -1; }
+.many figcaption b { display: inline-block; margin-right: 10px; }
+.many .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .plots { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .plots.few svg { height: 100px; max-width: 95px; }
 .plots p { margin-top: 4px; font-size: 13px; color: var(--ink-muted); }
@@ -366,6 +371,12 @@ const num = n => n.toLocaleString("en-GB"), usd = n => "$" + n.toLocaleString("e
 const many = (n, one, more) => num(n) + " " + (n === 1 ? one : more || one + "s");
 const span = min => min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + min % 60 + " min" : "");
 const several = names => names.length < 5 ? names.join(", ") : names.slice(0, 3).join(", ") + " and " + many(names.length - 3, "more", "more");
+// "Valencia, Spain" and "Paterna, Valencia, Spain" are "Valencia" and "Paterna" here. In full when it is the only one,
+// or when two would read the same ("Springfield, Illinois" and "Springfield, Missouri").
+function short(names) {
+  const first = names.map(n => n.split(",")[0].trim());
+  return names.length > 1 && first.every(Boolean) && new Set(first).size === names.length ? first : names;
+}
 const when = (iso, opts) => new Date(iso).toLocaleString("en-GB", opts);
 const PLAIN = {"python packages": "Installation", "settings.json": "Your answers"};
 const LIST = {sheet: "Google Sheet", excel: "Excel file", csv: "CSV file"};
@@ -522,6 +533,7 @@ function ground(s) {
   const u = s.usage, areas = land ? land.areas : [], known = areas.filter(a => a.squares.length), all = known.flatMap(a => a.squares);
   const plan = sums && sums.plans.find(p => p.leads === sums.now), days = plan && land ? Math.floor(land.left * sums.per_square / plan.needs.run) : null;
   // Up to four areas are maps. More are a list, the ones being searched first, so 30 towns still fit.
+  const names = short(areas.map(a => a.name)), called = a => names[areas.indexOf(a)];
   const open = a => size(a.squares, true) / size(a.squares), rank = a => open(a) === 1 ? 1 : open(a) === 0 ? 2 : 0;
   const rows = [...known].sort((a, b) => rank(a) - rank(b)), maps = known.length < 5;
   const legend = [["", "still to dig"]];
@@ -533,9 +545,9 @@ function ground(s) {
     : days === null || !all.length ? null : h("p", {class: days < 5 ? "used hot-text" : "used"}, "Enough for about " + many(Math.max(1, days), "more run") + " of " + many(sums.now, "lead") + (days < 5 ? ". Tell Claude Code to add an area." : ""));
   return measured(h("figure", {class: "ground", id: "ground"},
     !land ? null : !all.length ? h("figcaption", {class: "small muted"}, "The map of your area shows up here after the first run.")
-      : [h("div", {class: maps ? "land" : ""}, maps ? h("div", {class: known.length > 1 ? "plots few" : "plots"}, known.map(a => h("div", {}, plot(a.squares), known.length > 1 ? h("p", {}, a.name) : null))) : null,
+      : [h("div", {class: maps ? known.length > 1 ? "land many" : "land" : ""}, maps ? h("div", {class: known.length > 1 ? "plots few" : "plots"}, known.map(a => h("div", {}, plot(a.squares), known.length > 1 ? h("p", {}, called(a)) : null))) : null,
           h("figcaption", {}, facts)),
-        maps ? null : h("ul", {class: "areas"}, rows.slice(0, 6).map(a => h("li", {}, h("span", {}, a.name), h("span", {}, searched(a.squares)), meterOf((1 - open(a)) * 100))),
+        maps ? null : h("ul", {class: "areas"}, rows.slice(0, 6).map(a => h("li", {}, h("span", {}, called(a)), h("span", {}, searched(a.squares)), meterOf((1 - open(a)) * 100))),
           rows.length > 6 ? h("li", {class: "muted"}, "and " + many(rows.length - 6, "more area")) : null)], lasts,
     u.problem ? h("p", {class: "used"}, u.problem) : [h("p", {class: "used"}, num(u.searches) + " of " + num(u.searches_cap) + " Google searches used this month" + (u.searches_usd ? ", about " + usd(u.searches_usd) : "")),
       meter(u.searches, u.searches_cap), u.searches >= u.searches_cap ? h("p", {class: "used hot-text"}, "Your limit for this month is reached. The search goes on next month, or when you raise it.") : null]));
@@ -724,7 +736,7 @@ function home(s) {
   // Three parts, drawn apart: the mine must not be drawn again with the rest, or its pictures would start over.
   if (!byId("run")) show(h("div", {id: "top"}), h("div", {id: "run"}), h("div", {id: "rest"}));
   byId("top").replaceChildren(h("div", {class: "top"},
-    h("div", {}, h("h1", {}, headline(s)), h("p", {class: "where with-icon"}, icon("pin"), several(s.looking_for) + " in " + several(s.areas)),
+    h("div", {}, h("h1", {}, headline(s)), h("p", {class: "where with-icon"}, icon("pin"), several(s.looking_for) + " in " + several(short(s.areas))),
       h("div", {class: "news", "aria-live": "polite"}, news(s)), digging(s, busy), auto(s)),
     ground(s)));
   if (busy && s.job.kind !== "elsewhere") progress(s); else byId("run").replaceChildren();
