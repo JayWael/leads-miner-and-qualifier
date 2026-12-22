@@ -12,6 +12,8 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import unittest
 
 import socket
@@ -37,9 +39,12 @@ def _local(name):
 
 
 def _block(what):
+    """Note the attempt with the lines of this project that led to it, the nearest first. Python's own lines are left
+    out: they are the same for every attempt and say nothing about which test is missing a fake."""
     import traceback
-    BLOCKED.append("%s | %s" % (what, " <- ".join(l.strip().splitlines()[0]
-                                                  for l in traceback.format_stack()[-9:-2])))
+    ours = ["%s:%d %s" % (os.path.basename(f.filename), f.lineno, f.name) for f in traceback.extract_stack()[:-2]
+            if os.path.abspath(f.filename).startswith((os.path.join(REPO, "miner"), os.path.join(REPO, "tests")))]
+    BLOCKED.append("%s | thread %s | %s" % (what, threading.current_thread().name, " <- ".join(reversed(ours))))
 
 
 def _offline_getaddrinfo(host, *args, **kwargs):
@@ -131,6 +136,12 @@ class HomeCase(unittest.TestCase):
         website.LEARNED_SHARED.clear()          # learned per run from the store; never carried between tests
 
     def tearDown(self):
+        # WHY WAIT FIRST: map_with_deadline leaves a late reader's thread behind on purpose. One that wakes up after the
+        # fakes are gone would ask the real internet, now and then, whenever the test itself ended quickly.
+        end = time.monotonic() + 5
+        for t in threading.enumerate():
+            if t.name.endswith("(worker)"):
+                t.join(max(0, end - time.monotonic()))
         from miner import db
         db.close_all()                          # Windows cannot delete an open database file
         for obj, name, old in reversed(self._patches):
