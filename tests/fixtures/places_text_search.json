@@ -1,0 +1,357 @@
+{
+ "places": [
+  {
+   "id": "ChIJfixture0001",
+   "displayName": {
+    "text": "Harbour Lane Bistro",
+    "languageCode": "en"
+   },
+   "formattedAddress": "12 Harbour Ln, Manchester M1 1AA, UK",
+   "addressComponents": [
+    {
+     "longText": "12",
+     "shortText": "12",
+     "types": [
+      "street_number"
+     ]
+    },
+    {
+     "longText": "Harbour Lane",
+     "shortText": "Harbour Lane",
+     "types": [
+      "route"
+     ]
+    },
+    {
+     "longText": "Manchester",
+     "shortText": "Manchester",
+     "types": [
+      "postal_town"
+     ]
+    },
+    {
+     "longText": "England",
+     "shortText": "England",
+     "types": [
+      "administrative_area_level_1",
+      "political"
+     ]
+    },
+    {
+     "longText": "M1 1AA",
+     "shortText": "M1 1AA",
+     "types": [
+      "postal_code"
+     ]
+    },
+    {
+     "longText": "United Kingdom",
+     "shortText": "GB",
+     "types": [
+      "country",
+      "political"
+     ]
+    }
+   ],
+   "location": {
+    "latitude": 53.4801,
+    "longitude": -2.2421
+   },
+   "types": [
+    "restaurant",
+    "food",
+    "point_of_interest"
+   ],
+   "primaryType": "restaurant",
+   "businessStatus": "OPERATIONAL",
+   "googleMapsUri": "https://maps.google.com/?cid=1000000000000000001",
+   "nationalPhoneNumber": "0161 496 0101",
+   "internationalPhoneNumber": "+44 161 496 0101",
+   "websiteUri": "https://harbourlane.example/",
+   "rating": 4.1,
+   "userRatingCount": 212,
+   "regularOpeningHours": {
+    "periods": [
+     {
+      "open": {
+       "day": 1,
+       "hour": 12,
+       "minute": 0
+      },
+      "close": {
+       "day": 1,
+       "hour": 22,
+       "minute": 0
+      }
+     },
+     {
+      "open": {
+       "day": 2,
+       "hour": 12,
+       "minute": 0
+      },
+      "close": {
+       "day": 2,
+       "hour": 22,
+       "minute": 0
+      }
+     },
+     {
+      "open": {
+       "day": 3,
+       "hour": 12,
+       "minute": 0
+      },
+      "close": {
+       "day": 3,
+       "hour": 22,
+       "minute": 0
+      }
+     },
+     {
+      "open": {
+       "day": 4,
+       "hour": 12,
+       "minute": 0
+      },
+      "close": {
+       "day": 4,
+       "hour": 22,
+       "minute": 0
+      }
+     },
+     {
+      "open": {
+       "day": 5,
+       "hour": 12,
+       "minute": 0
+      },
+      "close": {
+       "day": 5,
+       "hour": 22,
+       "minute": 0
+      }
+     },
+     {
+      "open": {
+       "day": 6,
+       "hour": 12,
+       "minute": 0
+      },
+      "close": {
+       "day": 6,
+       "hour": 22,
+       "minute": 0
+      }
+     }
+    ]
+   },
+   "reviews": [
+    {
+     "rating": 2,
+     "relativePublishTimeDescription": "3 weeks ago",
+     "publishTime": "2026-11-20T18:02:11Z",
+     "text": {
+      "text": "Food was fine. Then we saw a mouse run along the skirting board near our table. Staff shrugged.",
+      "languageCode": "en"
+     },
+     "originalText": {
+      "text": "Food was fine. Then we saw a mouse run along the skirting board near our table. Staff shrugged.",
+      "languageCode": "en"
+     },
+     "authorAttribution": {
+      "displayName": "A. Reviewer"
+     }
+    },
+    {
+     "rating": 5,
+     "relativePublishTimeDescription": "a month ago",
+     "publishTime": "2026-11-02T12:00:00Z",
+     "text": {
+      "text": "Lovely staff and the best risotto in town.",
+      "languageCode": "en"
+     },
+     "authorAttribution": {
+      "displayName": "B. Reviewer"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ChIJfixture0002",
+   "displayName": {
+    "text": "Northside Mobile Kitchens"
+   },
+   "addressComponents": [
+    {
+     "longText": "Salford",
+     "shortText": "Salford",
+     "types": [
+      "postal_town"
+     ]
+    },
+    {
+     "longText": "England",
+     "shortText": "England",
+     "types": [
+      "administrative_area_level_1",
+      "political"
+     ]
+    },
+    {
+     "longText": "M5 4AA",
+     "shortText": "M5 4AA",
+     "types": [
+      "postal_code"
+     ]
+    },
+    {
+     "longText": "United Kingdom",
+     "shortText": "GB",
+     "types": [
+      "country",
+      "political"
+     ]
+    }
+   ],
+   "location": {
+    "latitude": 53.4875,
+    "longitude": -2.2901
+   },
+   "types": [
+    "catering_service",
+    "food"
+   ],
+   "primaryType": "catering_service",
+   "businessStatus": "OPERATIONAL",
+   "pureServiceAreaBusiness": true,
+   "nationalPhoneNumber": "0161 496 0104",
+   "internationalPhoneNumber": "+44 161 496 0104",
+   "rating": 4.7,
+   "userRatingCount": 19
+  },
+  {
+   "id": "ChIJfixture0003",
+   "displayName": {
+    "text": "Liffey Corner Cafe"
+   },
+   "addressComponents": [
+    {
+     "longText": "3",
+     "shortText": "3",
+     "types": [
+      "street_number"
+     ]
+    },
+    {
+     "longText": "Quay Street",
+     "shortText": "Quay Street",
+     "types": [
+      "route"
+     ]
+    },
+    {
+     "longText": "Dublin",
+     "shortText": "Dublin",
+     "types": [
+      "postal_town"
+     ]
+    },
+    {
+     "longText": "County Dublin",
+     "shortText": "County Dublin",
+     "types": [
+      "administrative_area_level_1",
+      "political"
+     ]
+    },
+    {
+     "longText": "D01 X000",
+     "shortText": "D01 X000",
+     "types": [
+      "postal_code"
+     ]
+    },
+    {
+     "longText": "Ireland",
+     "shortText": "IE",
+     "types": [
+      "country",
+      "political"
+     ]
+    }
+   ],
+   "location": {
+    "latitude": 53.3473,
+    "longitude": -6.2591
+   },
+   "types": [
+    "cafe",
+    "food"
+   ],
+   "primaryType": "cafe",
+   "businessStatus": "OPERATIONAL",
+   "internationalPhoneNumber": "+353 1 555 0100",
+   "userRatingCount": 40
+  },
+  {
+   "id": "ChIJfixture0004",
+   "displayName": {
+    "text": "Old Mill Tearooms"
+   },
+   "addressComponents": [
+    {
+     "longText": "1",
+     "shortText": "1",
+     "types": [
+      "street_number"
+     ]
+    },
+    {
+     "longText": "Mill Road",
+     "shortText": "Mill Road",
+     "types": [
+      "route"
+     ]
+    },
+    {
+     "longText": "Manchester",
+     "shortText": "Manchester",
+     "types": [
+      "postal_town"
+     ]
+    },
+    {
+     "longText": "England",
+     "shortText": "England",
+     "types": [
+      "administrative_area_level_1",
+      "political"
+     ]
+    },
+    {
+     "longText": "M2 2BB",
+     "shortText": "M2 2BB",
+     "types": [
+      "postal_code"
+     ]
+    },
+    {
+     "longText": "United Kingdom",
+     "shortText": "GB",
+     "types": [
+      "country",
+      "political"
+     ]
+    }
+   ],
+   "types": [
+    "cafe"
+   ],
+   "primaryType": "cafe",
+   "businessStatus": "CLOSED_PERMANENTLY",
+   "internationalPhoneNumber": "+44 161 496 0105",
+   "userRatingCount": 80
+  }
+ ]
+}

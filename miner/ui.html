@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<!-- The page ui.py serves. One file, no library, nothing loaded from the internet.
+
+     THE RULE: everything on this page tells the user something true, or it is not here. A dot moves only where
+     something moves, a number comes from the run's own records, and the map is the miner's own search grid. What
+     everybody knows is a picture (copy, back, next, on and off); what is particular to the miner is a word.
+
+     THE LOOK is the style of the author's site, jaywael.com: warm paper, black ink, square corners, the system's own
+     typefaces, and one dark orange. Orange is kept for what must catch the eye: the main button, the words a customer
+     used, and the place where a running miner is.
+
+     WHILE A RUN IS ON, the page draws what the miner does as work in a mine (the SCENES below). The pictures stand for
+     the work, they do not count it; the cart on the rail stands at the step the run is really on.
+
+     All text from the web (names, review quotes) is set with textContent, never as HTML, so a business name cannot
+     run anything here.
+
+     The icons are from Lucide (lucide.dev), ISC License, Copyright (c) 2026 Lucide Icons and Contributors; copy, check,
+     chevrons, globe, mail, map-pin, minus, plus, refresh and info come from Feather, MIT License, Copyright (c)
+     2013-present Cole Bemis. Both notices are in full in docs/ICONS.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leads Miner</title>
+<style nonce="__NONCE__">
+:root {
+  color-scheme: light;
+  --paper: #F6F4EF; --surface: #FFFFFF; --surface-alt: #EFECE4;
+  --ink: #141413; --ink-secondary: #3D3B37; --ink-muted: #57534C;
+  --rule: #D6D1C7; --earth: #DDD6C8; --shadow-flat: #E2DDD2;
+  --signal: #B52F10; --signal-text: #9E270C; --signal-wash: #FCECE7;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --out: cubic-bezier(.23, 1, .32, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background-color: var(--paper); color: var(--ink); font: 16px/1.5 var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a, button, input { color: inherit; }
+button, input { font: inherit; }
+button { padding: 0; background: none; border: 0; cursor: pointer; user-select: none; }
+svg { display: block; flex: none; }
+::selection { background-color: var(--ink); color: var(--paper); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+h1 { font-size: 42px; font-weight: 700; line-height: 1.09; letter-spacing: -.03em; text-wrap: balance; }
+h2 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.wrap { max-width: 1200px; margin-inline: auto; padding-inline: 32px; }
+.muted { color: var(--ink-muted); }
+.small { font-size: 14px; line-height: 1.45; }
+.hot-text { color: var(--signal-text); }
+.icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+.with-icon { display: flex; align-items: center; gap: 8px; }
+
+/* what can be pressed */
+.press { transition: transform 140ms var(--out), background-color 140ms ease, border-color 140ms ease; }
+.press:active:not(:disabled) { transform: scale(.97); }
+.main { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; background-color: var(--signal); color: #FFFFFF;
+  font-size: 16px; font-weight: 600; }
+.main:hover { background-color: var(--signal-text); }
+.main:disabled { background-color: var(--surface-alt); color: var(--ink-muted); cursor: default; }
+.link { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.link:hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.link:disabled { color: var(--ink-muted); cursor: default; }
+.icon-btn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; font-size: 17px; }
+.icon-btn:hover { background-color: var(--surface-alt); }
+/* The word of a picture button, for whoever is not sure: after a moment under the mouse, at once from the keyboard. */
+[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 5; right: 0; bottom: calc(100% + 7px); padding: 5px 9px;
+  background-color: var(--ink); color: var(--paper); font: 500 13px/1.3 var(--font-sans); letter-spacing: 0; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity 125ms ease; }
+[data-tip]:hover::after { opacity: 1; transition-delay: 450ms; }
+[data-tip]:focus-visible::after, [data-tip][data-state="copied"]::after { opacity: 1; transition-delay: 0s; }
+/* Copy turns into a check on the same spot. */
+.copy .icon { grid-area: 1 / 1; transition: opacity 220ms var(--out), transform 220ms var(--out), filter 220ms var(--out); }
+.copy .icon + .icon { opacity: 0; transform: scale(.4); filter: blur(3px); color: var(--signal); stroke-width: 2.6; }
+.copy[data-state="copied"] .icon { opacity: 0; transform: scale(.4); filter: blur(3px); }
+.copy[data-state="copied"] .icon + .icon { opacity: 1; transform: none; filter: none; }
+
+header { border-bottom: 1px solid var(--rule); }
+header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
+.brand .icon { color: var(--signal); font-size: 19px; }
+.author { font-size: 14px; color: var(--ink-secondary); }
+.author a { padding-bottom: 2px; border-bottom: 1.5px solid var(--signal); color: var(--signal-text); font-weight: 700; text-decoration: none; }
+.author a:hover { background-color: var(--signal-wash); }
+
+/* today */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px 40px; align-items: start; padding-block: 44px 48px; }
+.where { margin-top: 10px; color: var(--ink-secondary); }
+.news { max-width: 60ch; margin-top: 12px; }
+.dig { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 28px; }
+.dig form { display: flex; }
+.count { display: flex; align-items: center; height: 48px; border: 1.5px solid var(--ink); border-right: 0; background-color: var(--surface); }
+.count input { width: 44px; height: 44px; padding: 0; background: none; border: 0; font-size: 19px; font-weight: 700; text-align: center; appearance: textfield; }
+.count input::-webkit-inner-spin-button { appearance: none; }
+.count input:focus { outline: none; }
+.count:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.count button { display: grid; place-items: center; width: 40px; height: 45px; font-size: 15px; }
+.count button:hover:not(:disabled) { background-color: var(--surface-alt); }
+.count :disabled { color: var(--ink-muted); cursor: default; }
+.auto { display: flex; align-items: flex-start; gap: 14px; margin-top: 26px; }
+.auto p + p { color: var(--ink-muted); font-size: 14px; }
+.auto b { font-weight: 600; }
+.auto .tight, .used.hot-text { color: var(--signal-text); }
+.switch { position: relative; flex: none; width: 46px; height: 26px; margin-top: 1px; background-color: var(--surface); border: 1.5px solid var(--ink);
+  transition: background-color 160ms ease, border-color 160ms ease; }
+.switch::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 17px; background-color: var(--ink); transition: transform 180ms var(--out), background-color 160ms ease; }
+.switch::after { content: ""; position: absolute; inset: -9px -6px; }
+.switch[aria-checked="true"] { background-color: var(--signal); border-color: var(--signal); }
+.switch[aria-checked="true"]::before { transform: translateX(20px); background-color: #FFFFFF; }
+.switch:disabled { opacity: .5; cursor: default; }
+
+/* the ground: the area on the miner's own search grid */
+.ground .land { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: end; }
+.ground svg { width: auto; height: 210px; max-width: 200px; }
+.ground rect { stroke: var(--paper); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ground .fine rect { stroke: none; shape-rendering: crispEdges; }
+.ground figcaption b { display: block; font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.ground .legend { display: grid; margin-top: 12px; }
+.ground .hot-text { margin-top: 10px; }
+.plots { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.plots.few svg { height: 100px; max-width: 95px; }
+.plots p { margin-top: 4px; font-size: 13px; color: var(--ink-muted); }
+.key { display: inline-block; width: 11px; height: 11px; margin-right: 6px; background-color: var(--earth); vertical-align: -1px; }
+.key.dug, .key.solid { background-color: var(--ink); } .key.some { background-color: #8E877A; } .key.hot { background-color: var(--signal); } .key.dull { background-color: #BDB6A8; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--ink-secondary); }
+.areas { display: grid; gap: 9px; margin-top: 14px; font-size: 14px; }
+.areas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.areas .meter { grid-column: 1 / -1; margin-top: 3px; }
+.meter { height: 6px; margin-top: 7px; background-color: var(--earth); }
+.meter i { display: block; height: 100%; background-color: var(--ink); }
+.meter .near { background-color: var(--signal); }
+.used { margin-top: 16px; font-size: 14px; color: var(--ink-secondary); }
+
+/* the leads: the list on the left, the call on the right */
+.leads { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 40px; align-items: start; padding-block: 8px 56px; }
+.day { z-index: 1; display: flex; justify-content: space-between; padding: 0 12px 8px 14px; border-bottom: 1.5px solid var(--ink); font-size: 14px; font-weight: 700; }
+.day:not(:first-child) { margin-top: 28px; }
+.day span { font-weight: 400; color: var(--ink-muted); }
+/* 10 leads or 200: the list scrolls in its own frame, so the call next to it and the rest of the page stay in reach. */
+.leads nav { max-height: 760px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #BDB6A8 transparent; }
+.leads nav :focus-visible { outline-offset: -2px; }
+.day { position: sticky; top: 0; background-color: var(--paper); }
+.rest { padding: 11px 14px; font-size: 14px; color: var(--ink-muted); }
+.leads li { border-bottom: 1px solid var(--rule); }
+.leads li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; width: 100%; padding: 11px 12px 11px 14px; text-align: left; }
+.leads li button:hover { background-color: var(--surface-alt); }
+.leads li button[aria-current="true"] { background-color: var(--surface); box-shadow: inset 4px 0 0 var(--ink); }
+.leads li b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.leads li .why { overflow: hidden; font-size: 13.5px; color: var(--ink-muted); text-overflow: ellipsis; white-space: nowrap; }
+.leads li .said { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: 13.5px; font-weight: 700; color: var(--signal-text); }
+
+.sheet { position: sticky; top: 24px; padding: 20px 32px 24px; background-color: var(--surface); border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--shadow-flat); }
+.turn { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; font-size: 14px; color: var(--ink-muted); }
+.turn div { display: flex; }
+.sheet h2 { margin-top: 6px; overflow-wrap: anywhere; }
+.number { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.number b { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+.number .icon-btn { width: 44px; height: 44px; font-size: 21px; }
+.reason { margin-top: 26px; font: 400 27px/1.42 var(--font-serif); letter-spacing: -.005em; text-wrap: pretty; text-indent: -.42em; padding-left: .42em; overflow-wrap: anywhere; }
+.reason mark { padding: .06em .16em .02em; background: linear-gradient(transparent 6%, var(--signal-wash) 6%); border-bottom: 3px solid var(--signal); color: var(--signal-text);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.reason.plain { font: 600 24px/1.35 var(--font-sans); letter-spacing: -.02em; text-indent: 0; padding: 0; }
+.source { margin-top: 10px; font-size: 14px; color: var(--ink-muted); }
+.signs { display: grid; gap: 7px; margin-top: 22px; }
+.signs li { display: flex; gap: 10px; border: 0; }
+.signs .icon { margin-top: 3px; }
+.ways { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 22px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.ways .link { font-weight: 500; overflow-wrap: anywhere; }
+
+/* the calculator */
+.sums { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 72px; align-items: start; padding-block: 44px 52px; border-top: 1px solid var(--rule); scroll-margin-top: 0; }
+.volume { margin-top: 18px; font-size: 19px; }
+.volume b { margin-right: 6px; font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+.pull { position: relative; height: 74px; margin-top: 14px; }
+.pull .track { top: 62px; }
+.pull .cart { top: 3px; left: 32px; height: 60px; transition: left 160ms var(--out); }
+.pull input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.pull input:active { cursor: grabbing; }
+.pull:focus-within { outline: 2px solid var(--ink); outline-offset: 5px; }
+.pull:has(input:not(:focus-visible)) { outline: none; }
+.ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--ink-muted); }
+.answer { display: grid; gap: 16px; }
+.answer table { width: 100%; border-collapse: collapse; font-size: 15px; text-align: left; }
+.answer th, .answer td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); font-weight: 400; vertical-align: baseline; }
+.answer thead > tr > * { padding-block: 0 6px; border-bottom: 1.5px solid var(--ink); font-size: 13px; color: var(--ink-muted); }
+.answer tr > :last-child { padding-right: 0; text-align: right; }
+.answer tbody th, .answer tbody td:last-child { font-weight: 600; }
+.answer tfoot > tr > * { border: 0; font-size: 15px; }
+.answer tfoot th, .answer tfoot td:last-child { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.answer .do { margin-top: 4px; }
+.tight a { font-weight: 600; }
+
+/* the machine room */
+.machine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 72px; padding-block: 30px 40px; border-top: 1px solid var(--rule); }
+.machine h3 { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.states li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; padding-block: 8px; border-top: 1px solid var(--rule); font-size: 15px; }
+.states .icon { margin-top: 3px; }
+.states p { font-size: 14px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.spin { animation: spin 800ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 10px; padding: 3px 4px 3px 14px;
+  background-color: var(--surface); border: 1.5px solid var(--ink); font: 500 14px/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.field > span { padding-block: 7px; user-select: all; }
+footer { padding-block: 16px 36px; font-size: 13px; color: var(--ink-muted); }
+
+/* the first setup */
+.setup { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px 80px; align-items: start; padding-block: 56px 40px; }
+.setup .lede { max-width: 54ch; margin-top: 16px; font-size: 17px; color: var(--ink-secondary); text-wrap: pretty; }
+.do { margin-top: 30px; }
+.do .field:last-child { padding-block: 10px; }
+.big.field { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: 12px; border-width: 2px; font: 700 25px/1.2 var(--font-sans); letter-spacing: -.02em; box-shadow: 6px 6px 0 var(--shadow-flat); }
+.big .icon-btn { font-size: 21px; color: var(--signal); }
+.path li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); padding-bottom: 24px; }
+/* The line is solid as far as the setup has come. */
+.path li:not(:last-child)::before { content: ""; position: absolute; left: 10px; top: 24px; bottom: -2px; width: 2px; background-color: var(--rule); }
+.path .is-done::before { background-color: var(--ink) !important; }
+.spot { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border: 2px solid var(--rule); background-color: var(--paper); font-size: 12px; }
+.is-done .spot { border-color: var(--ink); background-color: var(--ink); color: var(--paper); }
+.is-done .icon { stroke-width: 3.2; }
+.is-next .spot { border-color: var(--signal); background-color: var(--signal); color: #FFFFFF; }
+.path b { font-weight: 600; }
+.path p { font-size: 14px; color: var(--ink-muted); }
+.path .later b { color: var(--ink-muted); }
+.words { max-width: 62ch; padding-block: 64px 48px; }
+.words p { margin-top: 14px; font-size: 17px; color: var(--ink-secondary); }
+
+/* the mine: what a running miner does */
+.mine { margin-bottom: 48px; padding: 28px 32px 30px; background-color: var(--surface); border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--shadow-flat); }
+.face { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.now { font: 600 14px/1.4 var(--font-mono); color: var(--signal-text); }
+.face h2 { margin-top: 8px; }
+.face .tells { margin-top: 8px; color: var(--ink-secondary); text-wrap: pretty; }
+.face .legend { margin-top: 18px; }
+.scene { width: 100%; height: auto; background-color: var(--paper); }
+/* The rail: five stops, and the cart stands at the one the run is on. */
+.rail { position: relative; margin-top: 34px; padding-top: 50px; }
+.track { position: absolute; left: 0; right: 0; top: 39px; height: 9px; border-top: 3px solid var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 12px, transparent 12px 30px) 9px 0 / auto 5px no-repeat; }
+.cart { position: absolute; top: 0; left: calc((var(--at) + .5) * 20%); width: 64px; height: 40px; margin-left: -32px; transition: left 900ms cubic-bezier(.77, 0, .175, 1); }
+.cart .icon-cart { fill: var(--earth); stroke: var(--ink); stroke-width: 3; }
+.stops { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 8px; font-size: 14px; text-align: center; color: var(--ink-muted); }
+/* Room for the check under a name, so the page below does not jump when the cart moves on. */
+.stops li { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding-inline: 4px; }
+.stops .is-here { color: var(--signal-text); font-weight: 700; }
+.stops .is-past { color: var(--ink); }
+.stops .icon { height: 14px; margin-top: 3px; stroke-width: 3; }
+.scene .ink { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.scene .bold { fill: none; stroke: var(--ink); stroke-width: 8; }
+.scene .cart-side { fill: var(--earth); }
+.solid { fill: var(--ink); }
+.hot { fill: var(--signal); }
+.scene .glow { fill: #F8D9CF; }
+.scene .dull { fill: #BDB6A8; }
+.scene .earth { fill: var(--earth); }
+.scene .cell { stroke: var(--paper); stroke-width: 1.5; }
+.scene .road { fill: none; stroke: var(--paper); stroke-width: 6; }
+.scene .faint { fill: var(--rule); }
+.scene .thin { fill: none; stroke: var(--rule); stroke-width: 1.5; }
+.scene .paper { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.scene .open { fill: var(--surface); }
+.scene .mesh { fill: none; stroke: var(--ink); stroke-width: 5; stroke-dasharray: 8 8; }
+
+@keyframes swing { from { transform: rotate(-34deg); } to { transform: rotate(34deg); } }
+@keyframes strike { 0%, 100% { transform: rotate(-58deg); } 45% { transform: rotate(-62deg); } 60%, 70% { transform: rotate(0); } }
+@keyframes walk { 0%, 18% { transform: translateX(0); } 20%, 38% { transform: translateX(88px); } 40%, 58% { transform: translateX(176px); }
+  60%, 78% { transform: translateX(264px); } 80%, 98% { transform: translateX(352px); } 100% { transform: translateX(0); } }
+@keyframes dig0 { 0%, 5% { opacity: 1; } 6%, 95% { opacity: 0; } }
+@keyframes dig1 { 0%, 25% { opacity: 1; } 26%, 95% { opacity: 0; } }
+@keyframes dig2 { 0%, 45% { opacity: 1; } 46%, 95% { opacity: 0; } }
+@keyframes dig3 { 0%, 65% { opacity: 1; } 66%, 95% { opacity: 0; } }
+@keyframes dig4 { 0%, 85% { opacity: 1; } 86%, 95% { opacity: 0; } }
+@keyframes belt { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(140px); } }
+@keyframes pages { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(240px); } }
+@keyframes found { 0%, 18% { transform: scaleX(0); } 34%, 100% { transform: scaleX(1); } }
+@keyframes shake { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+@keyframes fall { 0% { transform: translateY(-30px); } 22%, 42% { transform: translateY(126px); }
+  60%, 88% { transform: translateY(222px); opacity: 1; } 100% { transform: translateY(222px); opacity: 0; } }
+@keyframes stay { 0% { transform: translateY(-30px); } 22%, 88% { transform: translateY(120px); opacity: 1; }
+  100% { transform: translateY(120px); opacity: 0; } }
+@keyframes roll { 0% { transform: translateX(-280px); } 20%, 84% { transform: translateX(0); } 100% { transform: translateX(-280px); } }
+@keyframes tip { 0%, 26% { transform: rotate(0); } 34%, 72% { transform: rotate(40deg); } 82%, 100% { transform: rotate(0); } }
+@keyframes load { 0%, 34% { opacity: 1; } 38%, 99% { opacity: 0; } }
+@keyframes fly { 0%, 32% { transform: translate(0, 0); opacity: 0; } 34% { transform: translate(0, 0); opacity: 1; }
+  40% { transform: translate(50px, -52px); opacity: 1; } 47% { transform: translate(104px, -30px); opacity: 1; }
+  48%, 100% { transform: translate(104px, -30px); opacity: 0; } }
+@keyframes fill { 0%, 44% { opacity: 0; } 46%, 90% { opacity: 1; } 96%, 100% { opacity: 0; } }
+.swing { animation: swing 2.6s ease-in-out infinite alternate; }
+.strike { animation: strike .75s ease-in infinite; }
+.walk { animation: walk 7.5s ease-in-out infinite; }
+.k0 { animation: dig0 7.5s infinite; } .k1 { animation: dig1 7.5s infinite; } .k2 { animation: dig2 7.5s infinite; }
+.k3 { animation: dig3 7.5s infinite; } .k4 { animation: dig4 7.5s infinite; }
+.r1 { animation-delay: .22s; } .r2 { animation-delay: .44s; }
+.belt { animation: belt 3s ease-in-out infinite; } .pages { animation: pages 3s ease-in-out infinite; }
+.found { animation: found 3s ease-out infinite; }
+.shake { animation: shake .22s ease-in-out infinite alternate; }
+.fall { animation: fall 3.6s ease-in infinite both; } .stay { animation: stay 3.6s ease-in infinite both; }
+.d1 { animation-delay: .5s; } .d2 { animation-delay: 1.1s; } .d3 { animation-delay: 1.7s; } .d4 { animation-delay: 2.4s; } .d5 { animation-delay: 3s; }
+.roll { animation: roll 6s ease-in-out infinite; } .tip { animation: tip 6s ease-in-out infinite; }
+.load { animation: load 6s infinite; } .fly { animation: fly 6s ease-out infinite both; } .fill { animation: fill 6s infinite both; }
+/* Begun a second early: a quick run shows this scene for a moment only, and it must not open on an empty rail. */
+.roll, .tip, .load, .fly, .fill { animation-delay: -1s; }
+.f1 { animation-delay: -.9s; } .f2 { animation-delay: -.8s; } .f3 { animation-delay: -.7s; } .f4 { animation-delay: -.6s; } .f5 { animation-delay: -.5s; }
+
+@media (max-width: 1000px) {
+  .top, .leads, .setup, .face, .sums { grid-template-columns: minmax(0, 1fr); }
+  .top { gap: 36px; }
+  .ground { max-width: 420px; }
+  .sheet { position: static; order: -1; }
+  .leads nav { max-height: 480px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding-inline: 16px; }
+  .top { padding-block: 28px 32px; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 25px; }
+  .sheet, .mine { padding-inline: 18px; }
+  .number b { font-size: 34px; }
+  .reason { font-size: 22px; }
+  .big.field { font-size: 21px; }
+  .machine { grid-template-columns: minmax(0, 1fr); }
+  .stops { font-size: 12px; }
+  .answer th, .answer td { padding-right: 8px; font-size: 14px; }
+  .rail .cart { transform: scale(.8); transform-origin: 50% 100%; }
+}
+@media (pointer: coarse) { .icon-btn { width: 44px; height: 44px; } }
+/* Asked for less motion: each scene is a still picture in the middle of its work. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .k0, .k1, .fly { opacity: 0; } .fall { transform: translateY(222px); } .stay { transform: translateY(120px); }
+}
+</style>
+</head>
+<body>
+<div id="page"><p class="wrap">Opening your page...</p></div>
+<script nonce="__NONCE__">
+"use strict";
+const TOKEN = "__TOKEN__", page = document.getElementById("page");
+let daily = null, land = null, sums = null, checks = null, amount = null, volume = 0, said = "", timer = 0, drawn = "", picked = "", last = null, landAt = 0, landTook = 0;
+
+function fill(el, props, kids) {
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(4)) if (kid !== null && kid !== "" && kid !== undefined) el.append(kid);
+  return el;
+}
+// h("p", {class: "small"}, "text", child...): one element. Text goes in as text, never as HTML. v: the same in a drawing.
+const h = (tag, props, ...kids) => fill(document.createElement(tag), props, kids);
+const v = (tag, props, ...kids) => fill(document.createElementNS("http://www.w3.org/2000/svg", tag), props, kids);
+const put = (el, ...kids) => { el.replaceChildren(); fill(el, {}, kids); };
+async function ask(path, body) {
+  const res = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Miner": TOKEN},
+                                 body: body ? JSON.stringify(body) : undefined});
+  if (res.status === 403) throw new Error("closed");
+  return res.json();
+}
+const byId = id => document.getElementById(id);
+const num = n => n.toLocaleString("en-GB"), usd = n => "$" + n.toLocaleString("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const many = (n, one, more) => num(n) + " " + (n === 1 ? one : more || one + "s");
+const span = min => min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + min % 60 + " min" : "");
+const several = names => names.length < 5 ? names.join(", ") : names.slice(0, 3).join(", ") + " and " + many(names.length - 3, "more", "more");
+const when = (iso, opts) => new Date(iso).toLocaleString("en-GB", opts);
+const PLAIN = {"python packages": "Installation", "settings.json": "Your answers"};
+const LIST = {sheet: "Google Sheet", excel: "Excel file", csv: "CSV file"};
+
+const ICONS = {
+  pickaxe: "m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z",
+  copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+  check: "M20 6 9 17l-5-5", back: "m15 18-6-6 6-6", next: "m9 18 6-6-6-6", minus: "M5 12h14", plus: "M5 12h14M12 5v14", out: "M7 7h10v10M7 17 17 7",
+  globe: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20",
+  pin: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+  mail: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  said: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+  sheet: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M3 15h18M9 9v12M15 9v12",
+  trial: "M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2M6.453 15h11.094M8.5 2h7",
+  folder: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+  again: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5",
+  info: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01"};
+const icon = (name, look) => v("svg", {class: look ? "icon " + look : "icon", viewBox: "0 0 24 24", "aria-hidden": "true"}, v("path", {d: ICONS[name]}));
+const out = (url, ...kids) => url ? h("a", {href: url, target: "_blank", rel: "noopener noreferrer", class: "link"}, kids) : null;
+const iconBtn = (id, name, tip, onclick) => h("button", {id, type: "button", class: "icon-btn press", "aria-label": tip, "data-tip": tip, onclick}, icon(name));
+
+// Every view: the bar with the author's name on top, then what the view gives.
+function show(...parts) {
+  page.replaceChildren(h("header", {}, h("div", {class: "wrap"}, h("span", {class: "brand"}, icon("pickaxe"), "Leads Miner"),
+    h("span", {class: "author"}, "Created by ", h("a", {href: "https://www.jaywael.com", target: "_blank", rel: "noopener noreferrer"}, "Jay Wael")))), h("main", {class: "wrap"}, parts));
+}
+function copy(id, text, tip) {
+  const say = (b, state, words) => { b.dataset.state = state; b.dataset.tip = words; b.setAttribute("aria-label", words); };
+  return h("button", {id, type: "button", class: "icon-btn copy press", "aria-label": tip, "data-tip": tip, onclick: async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(text); say(b, "copied", "Copied"); } catch { say(b, "", "Could not copy: select it and press Ctrl+C"); }
+    setTimeout(() => say(b, "", tip), 1600);
+  }}, icon("copy"), icon("check"));
+}
+const field = (id, name, text, tip, look) => h("div", {class: look ? "field " + look : "field"}, icon(name), h("span", {}, text), copy(id, text, tip));
+async function act(path, body, after) {
+  let answer;
+  try { answer = await ask(path, body); if (after) await after(); } catch { return closed(); }
+  said = answer.problem || "";
+  draw(true);
+}
+function focusOn(id) { const el = byId(id); if (el) el.focus({preventScroll: true}); }
+// The chosen lead stays in sight in its own list, without moving the page.
+function inSight(i, from) {
+  const box = byId("list"), row = byId("lead" + i);
+  if (!box) return;
+  box.scrollTop = from;
+  const r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 8; else if (r.top < b.top) box.scrollTop -= b.top - r.top + 40;
+}
+
+// --- the mine: one scene for each step of a run (560 x 260) -------------------------------------------------------
+// A square is a business: grey for "you have it already" or "ordinary", black for new, orange for one worth a call.
+const box = (x, y, w, height, look) => v("rect", {x, y, width: w, height, class: look});
+const line = (d, look) => v("path", {d, class: look || "ink"});
+// A moving part: the outer group puts its turning point in place, the inner one is what the style sheet moves.
+const part = (x, y, look, ...kids) => v("g", {transform: "translate(" + x + " " + y + ")"}, v("g", {class: look}, kids));
+const each = (n, f) => Array.from({length: n}, (_, i) => f(i));
+const bubble = look => line("M-15,-11 H15 V8 H-2 L-9,16 V8 H-15 Z", look);
+const page3 = x => v("g", {transform: "translate(" + x + " 106)"}, box(-68, -60, 136, 170, "paper"), box(-68, -60, 136, 18, "solid"),
+  box(-52, -30, 104, 8, "faint"), box(-52, -14, 78, 8, "faint"), part(-52, 6, "found", box(0, 0, 92, 13, "hot")),
+  box(-52, 32, 104, 8, "faint"), box(-52, 48, 60, 8, "faint"));
+
+const SCENES = [
+  {is: /^(Reading the list|Starting)/, step: () => "Your list", title: "A lamp through the store room", key: [["dull", "a business you already have"]],
+    tells: () => "It looks at everything you already have, so nothing is dug up twice.",
+    draw: () => [part(280, 0, "swing", line("M0,52 L-92,262 H92 Z", "glow")),
+      each(3, r => each(12, i => { const a = [20, 15, 24, 17, 21][(i * 3 + r) % 5]; return box(82 + i * 34, 107 + r * 54 - a, a, a, "dull"); })),
+      line("M62,56 V232 M498,56 V232 M62,108 H498 M62,162 H498 M62,216 H498"),
+      part(280, 0, "swing", line("M0,0 V38"), line("M-18,54 L-10,36 H10 L18,54 Z", "solid"), box(-6, 54, 12, 6, "hot"))]},
+  {is: /^Searching/, step: () => "Map", title: "The map is the ground", key: [["solid", "a new business"]],
+    tells: () => "Each square of the map is dug once. The businesses in it turn up like stones.",
+    draw: () => [box(0, 92, 560, 168, "earth"), box(60, 92, 440, 132, "open"),
+      each(30, i => "1.11..1.1.1..1.1..11.1...1.1.1".charAt(i) === "." ? null
+        : box(60 + (i % 10) * 44 + 13, 92 + Math.floor(i / 10) * 44 + 13, 18, 18, "solid")),
+      each(30, i => box(60 + (i % 10) * 44, 92 + Math.floor(i / 10) * 44, 44, 44, "earth cell k" + Math.floor(i % 10 / 2) + " r" + Math.floor(i / 10))),
+      line("M0,236 C110,226 60,242 170,238 S420,226 560,240 M22,92 C40,150 10,200 36,260 M530,92 C512,150 546,200 524,260", "road"),
+      line("M0,92 H560"),
+      part(104, 92, "walk", part(-58, -16, "strike", line("M0,0 H62", "bold"), line("M50,-40 Q74,-2 52,36", "bold")))]},
+  {is: /^Reading \d+ website/, step: job => { const n = [...job.done, job.line].join(" ").match(/Reading (\d+ websites?)/); return n ? n[1] : "Websites"; }, title: "Under the magnifying glass", key: [["solid", "a new business"], ["hot", "a sign you chose"]],
+    tells: () => "Every stone is held up to the light: its website, its email and the signs you chose.",
+    draw: () => [line("M0,212 H560 M0,240 H560"), each(11, i => v("circle", {cx: 18 + i * 52, cy: 226, r: 8, class: "paper"})),
+      v("g", {class: "belt"}, each(7, i => box(-153 + i * 140, 184, 27, 27, "solid"))),
+      v("clipPath", {id: "glass"}, v("circle", {cx: 280, cy: 98, r: 84})), v("circle", {cx: 280, cy: 98, r: 84, class: "open"}),
+      v("g", {"clip-path": "url(#glass)"}, v("g", {class: "pages"}, page3(40), page3(280), page3(520))),
+      line("M340,158 L386,204", "bold"), v("circle", {cx: 280, cy: 98, r: 84, class: "bold"})]},
+  {is: /^Screening/, step: () => "Reviews", title: "The sieve", key: [["dull", "ordinary"], ["hot", "about the problem"]],
+    tells: () => "Every review is shaken through it. Ordinary ones fall through. The ones about the problem you solve stay in.",
+    draw: () => [line("M0,240 H560"), // what fell through lies in a heap
+      [[7, 172, 226], [4, 226, 208], [1, 280, 190]].map(([n, x, y], r) => each(n, i => part(x + i * 36 + (i % 2) * 3, y - (i + r) % 3 * 2, "", bubble("dull")))),
+      [[206, "d1"], [252, ""], [300, "d3"], [342, "d2"], [228, "d4"]].map(([x, d]) => part(x, 0, "fall " + d, bubble("dull"))),
+      part(280, 112, "shake", line("M-118,-26 L-96,34 M118,-26 L96,34", "bold"), line("M-98,34 H98", "mesh"), line("M-114,-26 V-120 M114,-26 V-120"),
+        [[-64, 12], [-1, 14], [62, 11]].map(([x, y]) => part(x, y, "", bubble("hot")))),
+      part(311, 0, "stay d5", bubble("hot")), part(247, 0, "stay d2", bubble("hot"))]},
+  {is: /^Adding/, step: (_, s) => LIST[s.output], title: "The cart brings them up", key: [["hot", "with a review about the problem"], ["solid", "other new leads"]],
+    tells: s => "What is left goes into your " + LIST[s.output] + ", the likeliest first.",
+    draw: () => [line("M0,232 H330"), each(8, i => box(8 + i * 42, 232, 18, 6, "solid")),
+      box(346, 26, 184, 206, "paper"), box(346, 26, 184, 24, "solid"), line("M382,50 V232 M346,80 H530 M346,110 H530 M346,140 H530 M346,170 H530 M346,200 H530", "thin"),
+      each(6, i => v("g", {class: "fill f" + i}, box(357, 58 + i * 30, 14, 14, i < 2 ? "hot" : "solid"), box(394, 61 + i * 30, [112, 86, 120, 74, 104, 92][i], 8, "faint"))),
+      part(196, 232, "roll", part(34, -20, "tip",
+          v("g", {class: "load"}, box(-92, -74, 18, 18, "solid"), box(-68, -82, 22, 22, "hot"), box(-42, -76, 18, 18, "solid"), box(-20, -80, 20, 20, "hot"), box(4, -74, 16, 16, "solid")),
+          line("M-108,-58 L-90,0 H12 L30,-58", "bold cart-side")),
+        line("M-52,-14 H40", "bold"),
+        v("circle", {cx: -40, cy: -12, r: 11, class: "paper"}), v("circle", {cx: 28, cy: -12, r: 11, class: "paper"})),
+      [["hot", ""], ["solid", "f2"], ["hot", "f4"]].map(([c, f], i) => part(246 + i * 4, 172 - i * 5, "fly " + f, box(0, 0, 17, 17, c)))]},
+];
+// The step a run is on: the last of its progress lines that a scene knows (a run also prints other lines).
+const stage = job => Math.max(0, ...[...job.done, job.line].map(t => SCENES.findIndex(x => x.is.test(t))));
+
+// The cart on the rail carries what the run has by then: nothing, then new businesses, then the ones worth a call.
+const LOADS = [[], ["solid", "solid"], ["solid", "solid", "solid"], ["solid", "hot", "solid"], ["hot", "solid", "hot"]];
+const cart = at => v("svg", {class: "cart", viewBox: "0 0 64 40", "aria-hidden": "true"},
+  LOADS[at].map((look, i) => v("rect", {x: 15 + i * 12, y: 4 - (i % 2) * 3, width: 10, height: 12, class: look})),
+  v("path", {d: "M8,13 L14,31 H50 L56,13 Z", class: "icon-cart"}), [20, 44].map(cx => v("circle", {cx, cy: 34, r: 5, class: "icon-cart"})));
+
+function progress(s) {                    // while a run is on: a new scene only when the step changes
+  const job = s.job, at = stage(job), scene = SCENES[at], minutes = Math.floor(job.seconds / 60), trial = job.kind === "trial";
+  if (!byId("mine")) byId("run").replaceChildren(h("section", {class: "mine", id: "mine"}, h("div", {class: "face", id: "face"}),
+    h("div", {class: "rail"}, h("div", {class: "track"}), h("div", {id: "cart"}), h("ol", {class: "stops", id: "stops"}))));
+  if (byId("mine").dataset.at !== String(at)) {
+    byId("mine").dataset.at = at;
+    byId("face").replaceChildren(v("svg", {viewBox: "0 0 560 260", class: "scene", "aria-hidden": "true"}, scene.draw()),
+      h("div", {"aria-live": "polite"}, h("p", {class: "now", id: "line"}), h("h2", {}, scene.title), h("p", {class: "tells"}, scene.tells(s)),
+        h("p", {class: "legend"}, scene.key.map(([look, words]) => h("span", {}, h("i", {class: "key " + look}), words)))));
+    byId("stops").replaceChildren(...SCENES.map((x, i) => h("li", {class: i === at ? "is-here" : i < at ? "is-past" : "", "aria-current": i === at ? "step" : null},
+      x.step(job, s), i < at ? (job.done.some(t => x.is.test(t)) ? icon("check") : h("span", {}, "not needed")) : trial && i === 4 ? h("span", {}, "not on a trial") : null)));
+    // The same cart, moved: a new one would jump to its place instead of rolling there.
+    const old = byId("cart").firstElementChild, now = cart(at);
+    if (old) { now.style.setProperty("--at", old.dataset.at); old.replaceWith(now); now.getBoundingClientRect(); } else byId("cart").append(now);
+    now.dataset.at = at; now.style.setProperty("--at", at);
+  }
+  byId("line").textContent = (scene.is.test(job.line) ? job.line : scene.step(job, s)) + (minutes ? ", " + span(minutes) : "");
+  // The map fills in while the squares are searched.
+  if (at === 1 && Date.now() - landAt > Math.max(3000, landTook * 10)) loadLand().then(() => { if (byId("ground")) byId("ground").replaceWith(ground(last)); }, () => {});
+}
+
+// --- the ground: how much of the area is searched -------------------------------------------------------------------
+// Earth to ink by how much of it is searched. A square searched for the first time shows at once, however big the area.
+const tone = open => open === 1 ? "var(--earth)" : open === 0 ? "var(--ink)" : "color-mix(in srgb, var(--ink) " + Math.round(25 + (1 - open) * 50) + "%, var(--earth))";
+const size = (squares, open) => squares.reduce((n, q) => n + q[2] * q[3] * (open ? q[4] : 1), 0);
+function searched(squares) {                  // how much is searched, never rounded to "none" or "all"
+  const share = squares.length ? (1 - size(squares, true) / size(squares)) * 100 : 0;
+  return share < 1e-9 ? "0%" : share < .1 ? "under 0.1%" : share < 1 ? share.toFixed(1) + "%" : Math.min(share > 100 - 1e-9 ? 100 : 99, Math.round(share)) + "%";
+}
+function plot(squares) {
+  const tall = Math.max(...squares.map(q => q[0] + q[2])), low = Math.min(...squares.map(q => q[0])), west = Math.min(...squares.map(q => q[1]));
+  const east = Math.max(...squares.map(q => q[1] + q[3])), narrow = Math.cos((tall + low) / 2 * Math.PI / 180), k = 1000;   // a degree east is shorter than a degree north
+  return v("svg", {viewBox: [0, 0, (east - west) * narrow * k, (tall - low) * k].map(n => n.toFixed(1)).join(" "), class: squares.length > 200 ? "fine" : null, role: "img", "aria-label": "Map of the searched squares"},
+    squares.map(([y, x, high, wide, open]) => { const el = v("rect", {x: ((x - west) * narrow * k).toFixed(1), y: ((tall - y - high) * k).toFixed(1), width: (wide * narrow * k).toFixed(1),
+      height: (high * k).toFixed(1)}); el.style.fill = tone(open); return el; }));
+}
+function meter(used, cap) { return h("div", {class: "meter"}, h("i", {class: used >= cap * .85 ? "near" : null, "data-part": Math.min(100, cap ? used / cap * 100 : 0)})); }
+function ground(s) {
+  const u = s.usage, areas = land ? land.areas : [], known = areas.filter(a => a.squares.length), all = known.flatMap(a => a.squares);
+  const plan = sums && sums.plans.find(p => p.leads === sums.now), days = plan && land ? Math.floor(land.left * sums.per_square / plan.needs.run) : null;
+  // Up to four areas are maps. More are a list, the ones being searched first, so 30 towns still fit.
+  const open = a => size(a.squares, true) / size(a.squares), rank = a => open(a) === 1 ? 1 : open(a) === 0 ? 2 : 0;
+  const rows = [...known].sort((a, b) => rank(a) - rank(b)), maps = known.length < 5;
+  const legend = [["", "still to dig"]];
+  if (all.some(q => q[4] > 0 && q[4] < 1)) legend.unshift(["some", "searched in part"]);
+  if (all.some(q => q[4] === 0)) legend.unshift(["dug", "searched"]);
+  const facts = [h("b", {}, searched(all)), areas.length > 1 ? "of your " + areas.length + " areas is searched" : "of your area is searched",
+    maps ? h("p", {class: "legend"}, legend.map(([look, words]) => h("span", {}, h("i", {class: "key " + look}), words))) : null];
+  const lasts = land && land.left === 0 && known.length === areas.length ? h("p", {class: "used hot-text"}, "All of it is searched. To go on, tell Claude Code to add an area.")
+    : days === null || !all.length ? null : h("p", {class: days < 5 ? "used hot-text" : "used"}, "Enough for about " + many(Math.max(1, days), "more run") + " of " + many(sums.now, "lead") + (days < 5 ? ". Tell Claude Code to add an area." : ""));
+  return measured(h("figure", {class: "ground", id: "ground"},
+    !land ? null : !all.length ? h("figcaption", {class: "small muted"}, "The map of your area shows up here after the first run.")
+      : [h("div", {class: maps ? "land" : ""}, maps ? h("div", {class: known.length > 1 ? "plots few" : "plots"}, known.map(a => h("div", {}, plot(a.squares), known.length > 1 ? h("p", {}, a.name) : null))) : null,
+          h("figcaption", {}, facts)),
+        maps ? null : h("ul", {class: "areas"}, rows.slice(0, 6).map(a => h("li", {}, h("span", {}, a.name), h("span", {}, searched(a.squares)), meterOf((1 - open(a)) * 100))),
+          rows.length > 6 ? h("li", {class: "muted"}, "and " + many(rows.length - 6, "more area")) : null)], lasts,
+    u.problem ? h("p", {class: "used"}, u.problem) : [h("p", {class: "used"}, num(u.searches) + " of " + num(u.searches_cap) + " Google searches used this month" + (u.searches_usd ? ", about " + usd(u.searches_usd) : "")),
+      meter(u.searches, u.searches_cap), u.searches >= u.searches_cap ? h("p", {class: "used hot-text"}, "Your limit for this month is reached. The search goes on next month, or when you raise it.") : null]));
+}
+const meterOf = part => h("div", {class: "meter"}, h("i", {"data-part": part}));
+// The page's own rules forbid styles written into the HTML, so a bar gets its length here.
+function measured(el) { el.querySelectorAll("[data-part]").forEach(i => { i.style.width = i.dataset.part + "%"; }); return el; }
+
+// --- the leads ----------------------------------------------------------------------------------------------------
+// The user's own search words stand out in the quote, with the rest of the word they begin ("smell" in "smelly").
+function marked(quote, words) {
+  const safe = words.map(w => w.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")).sort((a, b) => b.length - a.length);
+  if (!safe.length) return quote;
+  const found = new RegExp("(?<![\\p{L}\\p{N}])((?:" + safe.join("|") + ")\\p{L}*)", "giu");
+  return quote.split(found).map((piece, i) => i % 2 ? h("mark", {}, piece) : piece);
+}
+function turn(step, id) { const leads = shown(last); picked = leads[(where(leads) + step + leads.length) % leads.length].id; home(last); focusOn(id); }
+const shown = s => s.trial.length ? s.trial : s.leads;
+const where = leads => Math.max(0, leads.findIndex(l => l.id === picked));
+
+function sheet(l, now, total, words) {
+  // '"What they wrote." (Google review, YYYY-MM-DD)' -> the words, and where they are from.
+  const cut = l.quote.lastIndexOf(" ("), quote = (cut > 0 ? l.quote.slice(0, cut) : l.quote).replace(/^"|"$/g, "");
+  const from = (cut > 0 ? l.quote.slice(cut + 2, -1) : "").replace(/\d{4}-\d\d-\d\d/, d => when(d + "T12:00", {day: "numeric", month: "long", year: "numeric"}));
+  const signs = l.matches ? l.reasons.slice(1) : l.reasons, reviews = l.matches === null ? "Its reviews were not checked." : "The reviews that were read say nothing about the problem.";
+  return h("article", {class: "sheet", "aria-label": "Lead " + (now + 1) + " of " + total},
+    h("div", {class: "turn"}, h("span", {}, num(now + 1) + " of " + num(total)), total > 1 ? h("div", {}, iconBtn("back", "back", "Previous lead", () => turn(-1, "back")), iconBtn("next", "next", "Next lead", () => turn(1, "next"))) : null),
+    h("h2", {}, l.name), h("p", {class: "muted"}, [l.kind, l.town].filter(Boolean).join(", ")),
+    h("div", {class: "number"}, h("b", {}, l.phone || "No phone"), l.dial ? copy("copy", l.dial, "Copy " + l.dial) : null),
+    quote ? [h("blockquote", {class: "reason"}, "\u201c", marked(quote, words), "\u201d"),
+        h("p", {class: "source"}, from + (l.matches > 1 ? ". " + many(l.matches - 1, "more review") + " about the problem." : ""))]
+      : [h("p", {class: "reason plain"}, signs.length ? signs[0] : "None of your signs found"), h("p", {class: "source"}, reviews)],
+    signs.length > (quote ? 0 : 1) ? h("ul", {class: "signs"}, signs.slice(quote ? 0 : 1).map(r => h("li", {}, icon("check"), r))) : null,
+    l.note ? h("p", {class: "source with-icon"}, icon("info"), l.note) : null,
+    l.email || l.website || l.map ? h("div", {class: "ways"}, out(l.website, icon("globe"), "Website"), out(l.map, icon("pin"), "Google Maps"),
+      l.email ? h("a", {class: "link", href: "mailto:" + l.email}, icon("mail"), l.email) : null) : null);
+}
+function list(leads, now, title) {
+  // The day's true number, and where the rest of it is: the page keeps the first of a big day (the likeliest).
+  const added = d => title ? d.rows.length : Math.max(d.rows.length, (last.days.find(x => x.date === d.date) || {added: 0}).added);
+  const days = [];
+  leads.forEach((l, i) => {
+    if (!days.length || days[days.length - 1].date !== l.found_on) days.push({date: l.found_on, rows: []});
+    days[days.length - 1].rows.push([l, i]);
+  });
+  const signs = l => (l.matches ? l.reasons.slice(1) : l.reasons).map((r, i) => i ? r[0].toLowerCase() + r.slice(1) : r).join(", ") || (l.matches ? [l.kind, l.town].filter(Boolean).join(", ") : "None of your signs found");
+  // Up and down go through the list, as in any list.
+  const keys = e => { const step = {ArrowDown: 1, ArrowUp: -1}[e.key]; if (step) { e.preventDefault(); const to = (where(leads) + step + leads.length) % leads.length; turn(step, "lead" + to); } };
+  return h("nav", {id: "list", "aria-label": "Leads", onkeydown: keys}, days.map(d => [
+    h("p", {class: "day"}, title || (d.date === last.today ? "Today" : when(d.date + "T12:00", {weekday: "long", day: "numeric", month: "long"})), h("span", {}, many(added(d), "lead"))),
+    h("ol", {}, d.rows.map(([l, i]) => h("li", {}, h("button", {id: "lead" + i, type: "button", "aria-current": String(i === now), onclick: () => { picked = l.id; home(last); focusOn("lead" + i); }},
+      h("b", {}, l.name), h("span", {}, l.phone), h("span", {class: "why"}, signs(l)),
+      l.matches ? h("span", {class: "said", "aria-label": many(l.matches, "review") + " about the problem"}, icon("said"), num(l.matches)) : null)))),
+    added(d) > d.rows.length ? h("p", {class: "rest"}, "and " + num(added(d) - d.rows.length) + " more in your " + LIST[last.output]) : null]));
+}
+
+// --- the calculator -----------------------------------------------------------------------------------------------
+// The cart on its rail is the slider: the further it goes, the more leads a day, and the fuller it gets.
+const HEAP = [[27, 4], [15, 4], [39, 4], [21, -7], [33, -7], [27, -18]];
+function calculator() {
+  const plans = sums.plans, at = () => Math.max(0, plans.findIndex(p => p.leads >= (volume || sums.now || 20))), answer = h("div", {class: "answer", "aria-live": "polite"});
+  const pile = v("g", {}), wagon = v("svg", {class: "cart", viewBox: "0 -20 64 60", "aria-hidden": "true"}, pile, v("path", {d: "M8,13 L14,31 H50 L56,13 Z", class: "icon-cart"}), [20, 44].map(cx => v("circle", {cx, cy: 34, r: 5, class: "icon-cart"})));
+  const slider = h("input", {type: "range", id: "volume", min: 0, max: plans.length - 1, step: 1, value: at(), "aria-label": "Leads a day", oninput: e => { volume = plans[e.target.value].leads; tell(); }});
+  function tell() {
+    const i = at(), p = plans[i], limits = sums.limits, mine = p.leads === sums.now, free = "free";
+    slider.value = i; slider.setAttribute("aria-valuetext", many(p.leads, "lead") + " a day");
+    wagon.style.left = "calc(32px + (100% - 64px) * " + i / (plans.length - 1) + ")";
+    pile.replaceChildren(...HEAP.slice(0, 1 + Math.floor(i / plans.length * HEAP.length)).map(([x, y]) => v("rect", {x, y, width: 10, height: 11, class: "solid"})));
+    const row = (name, needs, limit, bad, cost) => h("tr", {}, h("th", {scope: "row"}, name), h("td", {}, needs), sums.now ? h("td", {class: bad ? "hot-text" : null}, limit, bad ? h("b", {}, " too small") : null) : null, h("td", {}, cost));
+    const g = p.short.includes("google"), r = p.short.includes("run");
+    put(answer,
+      h("table", {}, h("thead", {}, h("tr", {}, h("td", {}), h("th", {scope: "col"}, "It needs"), sums.now ? h("th", {scope: "col"}, "Your limit") : null, h("th", {scope: "col"}, "Cost a month"))),
+        h("tbody", {},
+          row("Google searches", num(p.needs.google) + " a month", num(limits.google || 0), g, p.usd.google ? usd(p.usd.google) : free),
+          r ? row("Of them in one run", num(p.needs.run), num(limits.run), true, "") : null,
+          row("AI calls", num(p.needs.ai) + " a day", num(limits.ai || 0), p.short.includes("ai"), p.usd.ai ? usd(p.usd.ai) : free),
+          p.needs.apify ? row("Paid checks", usd(p.needs.apify), usd(limits.apify || 0), p.short.includes("apify"), usd(p.usd.apify)) : null),
+        h("tfoot", {}, h("tr", {}, h("th", {scope: "row"}, "Total"), h("td", {}, p.usd.total ? "about " + (p.usd.lead < .01 ? (p.usd.lead * 100).toFixed(1) + " cents" : usd(p.usd.lead)) + " a lead" : ""), sums.now ? h("td", {}) : null, h("td", {}, p.usd.total ? usd(p.usd.total) : free)))),
+      h("p", {class: "small muted"}, "Each run takes about " + span(Math.max(1, p.minutes)) + (p.fits_day ? "" : ", too long for one run a day: split it over two times") + "."
+        + (land && land.left && sums.now ? " Your area lasts about " + many(Math.max(1, Math.floor(land.left * sums.per_square / p.needs.run)), "run") + " at this pace." : "")
+        + " Counted for " + sums.days + " runs a month, with " + (sums.measured ? "the numbers of your own last search." : "typical numbers; your own trial run makes them yours." + (sums.now ? "" : " You also need a paid Claude plan, for Claude Code."))),
+      !sums.now ? null : mine && !p.short.length ? h("p", {class: "small with-icon"}, icon("check"), "This is your daily number, and your limits fit it.")
+        : h("div", {class: "do"}, h("h3", {}, mine ? "To fit your limits to it, tell Claude Code" : "To change to this, tell Claude Code"), field("copy3", "said", "set my limits for " + num(p.leads) + " leads a day", "Copy")));
+    amountNow.textContent = num(p.leads);
+  }
+  const amountNow = h("b", {});
+  const el = h("section", {class: "sums", id: "sums"}, h("div", {}, h("h2", {}, sums.now ? "What would more leads cost?" : "What will it cost?"),
+      h("p", {class: "volume"}, amountNow, " leads a day"), h("div", {class: "pull"}, h("div", {class: "track"}), wagon, slider),
+      h("p", {class: "ends"}, h("span", {}, num(plans[0].leads)), h("span", {}, num(plans[plans.length - 1].leads)))), answer);
+  tell();
+  return el;
+}
+
+// --- the views ----------------------------------------------------------------------------------------------------
+function headline(s) {
+  if (s.job.running) return s.job.kind === "trial" ? "Digging on a trial run" : "Digging for " + (s.job.count ? many(s.job.count, "new lead") : "new leads");
+  const day = s.days.find(d => d.date === s.today);
+  if (day && day.added) return many(day.added, "new lead") + " came in today";
+  return day ? "No new leads today" : "Nothing has run yet today";
+}
+function news(s) {
+  if (s.job.running) {
+    const plan = sums && sums.plans.find(p => p.leads >= s.job.count), minutes = plan && s.job.count ? Math.round(plan.minutes * s.job.count / plan.leads) : 0;
+    return h("p", {}, {daily: "This is today's daily run. ", elsewhere: "It was not started from this page, so its steps do not show here. "}[s.job.kind] || "",
+      minutes >= 10 ? "This many leads take about " + span(minutes) + ". " : "", s.job.kind === "elsewhere" ? "" : "You can close this page: the run goes on.");
+  }
+  const out = [], day = s.days.find(d => d.date === s.today);
+  if (said) out.push(said);
+  else if (s.job.kind === "trial" && s.job.ok) out.push("The trial is done. These leads were not saved to your list.");
+  else if (s.job.kind && s.job.line) out.push(s.job.line);
+  if (day && day.stopped && !s.job.kind) out.push("The last run stopped early: " + day.stopped);
+  if (s.daily.status === "running" && !s.job.kind) out.push("Today's daily run has started and is not finished yet.");
+  if (s.daily.status === "retry") out.push("The daily run tries again by itself within 30 minutes.");
+  if (s.daily.status === "failed" && s.daily.reason && !(day && day.stopped)) out.push("The daily run stopped: " + s.daily.reason);
+  return out.map(t => h("p", {}, t));
+}
+
+function start(s) {                       // the page before onboarding is finished
+  const begun = s.setup === "halfway" || s.keys.places || s.keys.gemini, words = begun ? "continue onboarding" : "start onboarding";
+  // The answers come before the keys but are saved after them (ONBOARDING.md, stages 1 to 7).
+  const steps = [["Installed", true, "The miner is on this PC."], ["Your answers", begun, "What you sell, to whom and where."],
+    ["Google key", s.keys.places, "Free. It lets the miner search the map."], ["AI key", s.keys.gemini, "Free. It screens the reviews."],
+    ["Trial run", s.tried, "Ten real leads. Nothing is saved."]];
+  const at = steps.findIndex(x => !x[1]);
+  show(h("div", {class: "setup"},
+      h("div", {}, h("h1", {}, begun ? "Your setup is not finished yet" : "One conversation, then leads every weekday"),
+        h("p", {class: "lede"}, "Claude Code sets the miner up with you, in 30 to 45 minutes, once. It asks its questions in plain words and helps you with every step."),
+        h("div", {class: "do"}, h("h3", {}, "Open this folder in Claude Code"), field("copy", "folder", s.folder, "Copy")),
+        h("div", {class: "do"}, h("h3", {}, "Then say"), field("copy2", "said", words, "Copy", "big"))),
+      h("ol", {class: "path"}, steps.map(([name, done, text], i) => h("li", {class: done ? "is-done" : i === at ? "is-next" : "later", "aria-current": i === at ? "step" : null},
+        h("span", {class: "spot"}, done ? icon("check") : i === at ? icon("next") : null), h("div", {}, h("b", {}, name), h("p", {}, text)))))),
+    sums ? calculator() : null, h("footer", {}, "This page shows your leads as soon as the setup is finished. Your keys stay on this PC."));
+}
+function plain(title, texts, extra) { show(h("div", {class: "words"}, h("h1", {}, title), texts.map(t => h("p", {}, t)), extra)); }
+function broken(s) {
+  plain("Your settings need a fix", ["No run starts until this is right. Open the miner's folder in Claude Code and say:"],
+    [field("copy", "said", "fix my settings", "Copy", "big"), s.problems.map(t => h("p", {}, t))]);
+}
+function closed() {
+  clearTimeout(timer);
+  plain("This page was closed", ["Double-click \"Open Leads Miner\" in the miner's folder to open it again. Your leads and the daily run are not affected."]);
+}
+
+// The steps grow with the number: 10, 15, 20, then 60, 70, then 250, 300, then 2,000, 3,000.
+const stride = n => n < 5 ? 1 : n < 50 ? 5 : n < 200 ? 10 : n < 1000 ? 50 : 500;
+function digging(s, busy) {
+  const most = Math.max(100, s.per_run), input = h("input", {type: "number", id: "n", min: 1, max: most, value: amount === null ? s.per_run : amount, disabled: busy, "aria-label": "How many leads",
+    oninput: e => { amount = e.target.value; }});
+  input.style.width = Math.max(4, String(most).length + 2) + "ch";
+  const step = up => () => { const n = Number(input.value) || 0, by = stride(up ? n : n - 1); input.value = amount = Math.min(most, Math.max(1, (up ? Math.floor(n / by) + 1 : Math.ceil(n / by) - 1) * by)); };
+  const small = (id, name, tip, up) => h("button", {id, type: "button", "aria-label": tip, onclick: step(up), disabled: busy}, icon(name));
+  return h("div", {class: "dig"},
+    h("form", {onsubmit: e => { e.preventDefault(); act("/api/run", {count: Number(input.value)}); }}, h("div", {class: "count"}, small("less", "minus", "Fewer", false), input, small("more", "plus", "More", true)),
+      h("button", {id: "go", class: "main press", disabled: busy}, icon("pickaxe"), "Get new leads")),
+    h("button", {id: "try", type: "button", class: "link", disabled: busy, onclick: () => act("/api/run", {trial: true})}, icon("trial"), "Trial run, saves nothing"),
+    h("button", {id: "open", type: "button", class: "link", onclick: () => act("/api/open", {})}, icon("sheet"), "Open my " + LIST[s.output]));
+}
+// The user's own limits against their daily number: said here only when one of them would stop it.
+const now = () => sums && sums.plans.find(p => p.leads === sums.now);
+function tight() {
+  const plan = now();
+  return !plan || !plan.short.length ? null : h("p", {class: "hot-text tight"}, "Your limits are too small for this number. ",
+    h("a", {href: "#sums", onclick: () => { volume = sums.now; byId("sums").replaceWith(calculator()); }}, "See which"));
+}
+function auto(s) {
+  const known = daily && !daily.problem, on = known && daily.on;
+  const next = on && daily.next ? when(daily.next, {weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"}) : "";
+  const flip = () => { daily = {...daily, on: !on, next: "", saving: true}; home(last); focusOn("daily"); act("/api/daily", {on: !on}, loadDaily); };
+  return h("div", {class: "auto"}, h("button", {id: "daily", type: "button", class: "switch", role: "switch", "aria-checked": String(!!on), "aria-label": "Daily run", disabled: !known || daily.saving, onclick: flip}),
+    h("div", {}, h("p", {}, h("b", {}, "Daily run of " + many(s.per_run, "lead"))), h("p", {}, !daily ? "Asking Windows..." : daily.problem ? daily.problem : daily.saving ? "Saving..."
+      : !on ? "Off. New leads come only when you ask." : "Next: " + (next || "not known") + ". Leave this PC on and stay signed in."), tight()));
+}
+function connections(s) {
+  const wait = checks === "wait", u = s.usage;
+  const rows = Array.isArray(checks) ? checks.map(c => [c.state === "READY", PLAIN[c.name] || c.name, c.state === "READY" ? "" : c.state === "UPDATE" ? "Needs an update. " + c.note : c.note])
+    : [[s.keys.places, "Google key", s.keys.places ? "Saved on this PC" : "Missing"], [s.keys.gemini, "AI key", s.keys.gemini ? "Saved on this PC" : "Missing"]];
+  return h("section", {}, h("h3", {}, "Connections", h("button", {id: "check", type: "button", class: "link", disabled: wait, onclick: check}, icon("again", wait ? "spin" : ""), wait ? "Testing" : "Test them")),
+    h("ul", {class: "states"}, rows.map(([good, name, note]) => h("li", {class: good ? null : "hot-text"}, icon(good ? "check" : "info"), h("div", {}, h("b", {}, name), note ? h("p", {}, note) : null)))),
+    u.problem ? null : [h("p", {class: "used"}, num(u.ai) + " of " + num(u.ai_cap) + " AI calls used today"), meter(u.ai, u.ai_cap)],
+    u.problem || !u.apify_cap ? null : [h("p", {class: "used"}, usd(u.apify) + " of " + usd(u.apify_cap) + " for paid checks used this month"), meter(u.apify, u.apify_cap)]);
+}
+
+function home(s) {
+  last = s;
+  const busy = s.job.running, leads = shown(s), now = where(leads);
+  // Three parts, drawn apart: the mine must not be drawn again with the rest, or its pictures would start over.
+  if (!byId("run")) show(h("div", {id: "top"}), h("div", {id: "run"}), h("div", {id: "rest"}));
+  byId("top").replaceChildren(h("div", {class: "top"},
+    h("div", {}, h("h1", {}, headline(s)), h("p", {class: "where with-icon"}, icon("pin"), several(s.looking_for) + " in " + several(s.areas)),
+      h("div", {class: "news", "aria-live": "polite"}, news(s)), digging(s, busy), auto(s)),
+    ground(s)));
+  if (busy && s.job.kind !== "elsewhere") progress(s); else byId("run").replaceChildren();
+  const seen = byId("list") ? byId("list").scrollTop : 0;
+  put(byId("rest"),
+    leads.length ? h("section", {class: "leads"}, list(leads, now, s.trial.length ? "This trial, not saved" : ""), sheet(leads[now], now, leads.length, s.words))
+      : h("section", {class: "leads"}, h("div", {}, h("h2", {}, "Your next leads show up here"), h("p", {class: "muted"}, "Each one comes with the reason to call. Older leads are in your " + LIST[s.output] + "."))),
+    sums ? calculator() : null, measured(h("div", {class: "machine"}, connections(s),
+      h("section", {}, h("h3", {}, "Change what it looks for"), h("p", {class: "small muted"}, "Another area, another kind of business, other signs, another time: open this folder in Claude Code and say it in your own words."),
+        field("folder", "folder", s.folder, "Copy")))),
+    h("footer", {}, "Version " + s.version + ". Your keys stay on this PC."));
+  inSight(now, seen);
+}
+
+async function check() {
+  checks = "wait"; home(last);
+  try { const c = await ask("/api/check"); checks = Array.isArray(c) ? c : [{name: "Check", state: "BROKEN", note: c.problem}]; } catch { return closed(); }
+  draw(true);
+}
+async function loadDaily() { daily = await ask("/api/schedule"); }
+// A whole country takes the miner a moment to count, so the page asks less often when an answer took long.
+async function loadLand() { landAt = Date.now(); const got = await ask("/api/ground"); landTook = Date.now() - landAt; land = got.problem ? null : got; }
+async function loadSums() { const got = await ask("/api/plans"); sums = got.problem ? null : got; }
+
+async function draw(force) {
+  clearTimeout(timer);
+  let s;
+  try { s = await ask("/api/state"); } catch { return closed(); }
+  const busy = s.job && s.job.running, ended = last && last.job && last.job.running && !busy;
+  if (s.setup === "done" && (!land && !landAt || ended)) await loadLand().catch(() => {});
+  // Drawn again only when something changed, so a selected text is not lost every few seconds.
+  const now = JSON.stringify([busy ? s.job.kind : s, daily, checks, said]);
+  if (force === true || now !== drawn) {
+    drawn = now;
+    // The limits and the daily number can change while the page is open (Claude Code writes them), so with the rest.
+    if (!s.problem && s.setup !== "broken" && !(sums && sums.now && busy)) await loadSums().catch(() => {});
+    const focus = document.activeElement && document.activeElement.id;
+    if (s.problem) broken({problems: [s.problem]});
+    else ({done: home, broken}[s.setup] || start)(s);
+    if (focus) focusOn(focus);
+    if (s.setup === "done" && !daily) loadDaily().then(() => draw(true), () => {});
+  } else if (busy && s.job.kind !== "elsewhere") progress(s);
+  if (busy) said = "";
+  timer = setTimeout(draw, busy ? 1000 : 15000);
+}
+draw();
+</script>
+</body>
+</html>

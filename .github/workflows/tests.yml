@@ -1,0 +1,68 @@
+# Runs the secret scan and every offline test on GitHub's own Windows machines, for each push and pull request.
+#
+# WHY
+# ---
+# The pre-commit hook already runs both on the maintainer's PC, but a contributor's PC may not have the hook, and a
+# pull request from a stranger never ran it at all. This is the same check, done where everyone can see the result.
+# * Windows only: the miner is Windows-only (Task Scheduler, pythonw, Notepad).
+# * Two Pythons: the oldest one the miner supports (3.11) and the newest one GitHub offers (3.x).
+# * Read-only token, actions pinned to a full commit (the tag in the comment): a changed or hijacked action tag
+#   cannot run new code here, and this workflow cannot write to the repository. Checked by OpenSSF Scorecard.
+# * The "install" job does what a new user does: the ZIP, unpacked in a folder with a space and an accent in its name,
+#   then setup.ps1 in Windows PowerShell. It runs setup again after breaking the environment the way removing Python
+#   does. The tests never run setup.ps1, and it is the first thing every user meets.
+# * No keys: the tests fake every outside service, so nothing here can spend money or needs a secret.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.x"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the packages
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Secret scan (every tracked file)
+        run: python tools/scan_secrets.py --all
+      - name: Offline tests
+        run: python tests/run_all.py
+
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install from the ZIP, like a new user
+        shell: powershell
+        run: |
+          $home2 = Join-Path $env:RUNNER_TEMP ("Jos" + [char]0xE9 + "'s files (1)")
+          git archive --format=zip -o "$env:RUNNER_TEMP\repo.zip" HEAD
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\repo.zip" -DestinationPath $home2
+          Set-Location -LiteralPath $home2
+          powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 -NoPause
+          if ($LASTEXITCODE -ne 0) { throw "setup.ps1 failed" }
+          .venv\Scripts\python.exe -m miner estimate --leads-per-day 100
+          if ($LASTEXITCODE -ne 0) { throw "the installed miner does not start" }
+          Write-Host "--- the Python it was made with is removed, then setup runs again"
+          (Get-Content .venv\pyvenv.cfg) -replace '^(home|executable) = .*', '$1 = C:\Gone\Python' |
+            Set-Content .venv\pyvenv.cfg
+          powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 -NoPause
+          if ($LASTEXITCODE -ne 0) { throw "setup.ps1 did not rebuild a broken environment" }

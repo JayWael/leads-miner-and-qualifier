@@ -1,0 +1,67 @@
+{
+  "_read_me": "An example only: a made-up commercial cleaning company in Dublin that sells to gyms. Onboarding writes your own settings.json from your answers; you never have to edit this file. Every field is explained in docs/SETTINGS.md.",
+  "version": 1,
+  "onboarding_complete": true,
+  "offer": {
+    "what": "Commercial cleaning of changing rooms, showers and gym floors, done at night.",
+    "buyers": "Independent gyms and fitness studios; the owner or manager decides.",
+    "problem": "dirty or smelly changing rooms, showers, toilets or equipment"
+  },
+  "area": {
+    "country_codes": ["IE"],
+    "language": "en",
+    "areas": [
+      {"name": "Dublin, Ireland"},
+      {"name": "Dun Laoghaire, Ireland", "center": [53.2943, -6.1339], "radius_km": 4}
+    ]
+  },
+  "categories": [
+    {"label": "Gym", "included_type": "gym", "query": "gym"},
+    {"label": "Fitness studio", "included_type": "fitness_center", "query": "fitness studio"}
+  ],
+  "leads": {
+    "per_run": 20,
+    "min_reviews": 10,
+    "max_reviews": 0,
+    "require_phone": true,
+    "require_website": false,
+    "skip_name_words": ["hotel", "university", "college"],
+    "skip_types": ["lodging", "university"],
+    "chain_min_places": 3,
+    "skip_open_24_7": false,
+    "include_service_area": false
+  },
+  "signals": {
+    "review_complaints": {
+      "on": true,
+      "source": "google",
+      "problem": "dirty or smelly changing rooms, showers, toilets or equipment",
+      "keywords": ["dirty", "smell", "smelly", "filthy", "clean", "hygiene", "mould", "shower", "changing room", "toilet"],
+      "stars": [1, 2, 3, 4],
+      "levels": {},
+      "count_levels": ["clear"],
+      "apify_per_place": 10
+    },
+    "website": {
+      "on": true,
+      "no_website_is_signal": false,
+      "checks": [
+        {"label": "Hiring cleaners", "has": ["cleaner wanted", "join our cleaning team"]}
+      ]
+    },
+    "hours": {"on": false, "min_closed_hours": 100},
+    "rating": {"on": true, "min": 3.0, "max": 4.4},
+    "ads": {"on": false, "google": true, "facebook": true},
+    "hiring": {"on": false, "job_titles": ["gym cleaner", "cleaning operative"], "location": "Dublin", "every_days": 7, "max_jobs_per_title": 50}
+  },
+  "budgets": {
+    "places_monthly": {"atmosphere": 950, "enterprise": 0, "pro": 4500},
+    "places_per_run": 120,
+    "apify_monthly_usd": 0,
+    "gemini_daily_calls": 300,
+    "gemini_per_minute": 13
+  },
+  "speed": {"website_workers": 6},
+  "output": {"kind": "sheet", "daily_email": true, "email_to": ""},
+  "schedule": {"days": ["MON", "TUE", "WED", "THU", "FRI"], "time": "09:00"}
+}

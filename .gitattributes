@@ -1,0 +1,9 @@
+# Line endings: LF in the repository and in every checkout, so a diff shows only real changes. The first commits
+# were written on Windows with mixed endings, which made one-line edits show up as whole-file changes.
+* text=auto eol=lf
+# Windows PowerShell scripts keep Windows line endings.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.xlsx binary
+*.png binary
+*.gif binary

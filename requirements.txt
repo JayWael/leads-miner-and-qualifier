@@ -1,0 +1,8 @@
+# Kept small on purpose: every HTTP call uses Python's own urllib, so there is no client library to break.
+# Minimums are the first versions without known vulnerabilities (pip-audit); they need Python 3.11+.
+# Maximums stop at the next major version: a major release may change how a page or an Excel file is read, so it
+# comes in only after the tests pass on it (and a version bump here).
+dnspython>=2.9.2,<3   # mail-server (MX) checks in pure Python: no nslookup, so no console window ever opens
+beautifulsoup4>=4.12,<5 # reading business websites for emails and links
+soupsieve>=4.0.0,<5   # part of beautifulsoup4; named here only to require its fixed version
+openpyxl>=3.1,<4      # the Excel file output (miner/output.py) and tools/make_template.py

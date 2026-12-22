@@ -1,0 +1,206 @@
+# Onboarding: what Claude Code does with a new user
+
+Follow the stages in order. **Ask at most three questions at a time**, in plain short sentences, and wait for the
+answers. Suggest an answer whenever you can ("Most people pick 20 a day; is that right for you?"). Keep a running
+summary of the answers in your head. Write a first `settings.json` at stage 7 (its test commands need the country and
+language) and the final one at stage 8, after the user has seen the summary.
+
+Commands below are written as `miner <command>`: run them as `.venv\Scripts\python.exe -m miner <command>` from
+this folder. Field names refer to `settings.json`; every field is explained in
+[docs/SETTINGS.md](../docs/SETTINGS.md). [settings.example.json](../settings.example.json) shows a finished one.
+
+If the user stops halfway, nothing is lost: the keys are saved as they go, and you can pick up at the stage after
+the last one finished. To tell where: the key files that exist (stage 6), `settings.json` (first written in stage 7),
+`sheet.json` with a `url` (stage 8), a `data\runs\*-dry.json` record (stage 9). `settings.json` keeps
+`"onboarding_complete": false` until stage 10 sets it to `true`.
+
+---
+
+## Stage 0. Welcome (no questions yet)
+
+Say, in your own words and briefly:
+
+- What it does: finds local businesses that need what they sell, every weekday, and adds them to a Google Sheet
+  with the reasons (a matching complaint in their reviews, no website, and so on).
+- What it costs: nothing inside Google's and Gemini's free allowances, which the miner is built to stay inside.
+  Google asks for a card on file even for the free use. Apify is optional and paid beyond $5 a month.
+- How long setup takes: 30 to 45 minutes, most of it making two free keys.
+- That keys never go into the chat: Notepad opens, they paste there.
+
+Check `.venv\Scripts\python.exe` exists (if not, run `setup.ps1` as CLAUDE.md says). Then start stage 1.
+
+## Stage 1. What they sell, and to whom
+
+Ask:
+
+1. What do you sell? (A service or a product, in one or two sentences.)
+2. Which kind of business buys it? (For example: restaurants, gyms, dentists, plumbers, hotels.)
+3. What problem does it fix for them, as their customers would notice it? (For example: "mice or cockroaches seen
+   in the dining room", "long queue at the till", "dirty changing rooms".)
+
+Write down: `offer.what`, `offer.buyers`, `offer.problem`. Turn the third answer into
+`signals.review_complaints.problem`: one sentence, phrased as something a customer would see or experience, because
+the AI will look for it in reviews. If what they sell is not something customers would ever mention in a review
+(for example accounting software), say so, and plan to turn the review signal off in stage 4.
+
+## Stage 2. Which businesses (categories)
+
+From stage 1, propose the categories yourself, then ask the user to confirm or change them. For each category you
+need:
+
+- `label`: a plain name ("Restaurant").
+- `included_type`: a Google place type from Google's list (Table A):
+  https://developers.google.com/maps/documentation/places/web-service/place-types. It keeps results to that type
+  only. Leave it empty if no type fits; then the search words alone decide.
+- `query`: the search words, **in the language people use in that country** ("restaurante" in Portugal).
+
+Also ask: "Any kind of business inside that category you do NOT want?" (for example fast-food chains or hotel
+restaurants). That becomes `leads.skip_types` (Google types) or `leads.skip_name_words` (words in the name).
+
+You will test each category on real data in stage 7, after the key exists.
+
+## Stage 3. Where
+
+Ask:
+
+1. Which country? (Any country Google Maps covers.) → `area.country_codes` (two-letter code, for example `GB`).
+2. Which cities, regions or neighbourhoods? Or a point and a distance ("10 km around the city centre")?
+   → `area.areas`: `{"name": "Manchester, UK"}`, or `{"name": "Around the office", "center": [lat, lng],
+   "radius_km": 10}`. Use a circle when they name a point and a distance. The `center` must be the one
+   `miner try-area "<the place>"` prints (stage 7), never coordinates from memory: a wrong point sends every search
+   to the wrong streets.
+3. Which language do the businesses' customers write reviews in? → `area.language` (`en`, `pt`, `de`...).
+
+Tell them: a big city has many map squares; the miner works outward from the centre of each area.
+
+## Stage 4. Which buying signals matter
+
+Explain each signal in one line and ask which ones they want. Default suggestions in brackets.
+
+1. **Complaints in reviews** [on]: reviews that describe the problem from stage 1. By default the miner reads the
+   up to 5 reviews Google returns with each business (free). Apify can instead search ALL of a business's reviews
+   for keywords (more matches, costs money: about $0.002 a run plus $0.0004 a review). Ask:
+   - Free 5 reviews, Apify, or both? → `signals.review_complaints.source` (`google`, `apify`, `both`).
+   - Write 5 to 15 **keywords** in the reviews' language that customers would use for the problem (you propose them;
+     the user adds or removes). → `keywords`. Only reviews containing a keyword go to the AI.
+   - Which star ratings? [1 to 4] → `stars`.
+   Then write the three answers the AI sorts reviews into (`levels`): `clear` (the reviewer says the problem
+   happened to them or they saw it), `hint` (suggests it without saying it), `no`. Each ends with a "Not when..."
+   sentence naming what it is confused with. Start from `DEFAULT_LEVELS` in `miner/settings.py` and fit the words to
+   the problem. `count_levels` [`["clear"]`] decides which answers count in the *Review Signal* column.
+2. **Website checks** [on]: no website at all (`no_website_is_signal`), or words found or missing on their site
+   (`checks`: `{"label": "no online booking", "lacks": ["book online", "book a table"]}` or
+   `{"label": "hiring", "has": ["we are hiring"]}`). Words in the site's language; outside English-speaking
+   countries add the English ones too, because international brands often answer in English.
+3. **Hours closed per week** [off]: useful when the offer covers times the business is closed (security, night
+   cleaning, deliveries before opening). `min_closed_hours` [100].
+4. **Rating range** [off]: for example 3.0 to 4.4 stars, businesses that are fine but not great.
+5. **Paid ads** [off, needs Apify]: Google ads (by the business's own website) and Facebook ads (by its page).
+6. **Hiring** [off, needs Apify]: a job ad related to what the user sells (`job_titles`, `location`), searched once a
+   week. The job board tool covers about 60 countries; if `miner check` says it does not cover the user's country,
+   say so and leave hiring off.
+
+Then the free filters (suggest, then confirm): at least how many reviews [5] (`leads.min_reviews`), phone number
+required [yes], skip chains with 3 or more places [yes] (`chain_min_places`), include businesses that have no shop
+address and visit customers [yes] (`include_service_area`).
+
+## Stage 5. How many and when
+
+Ask:
+
+1. How many new leads per run? [20] → `leads.per_run`.
+2. Which days, and at what time? [Monday to Friday, 09:00] → `schedule.days`, `schedule.time`. The PC must be on and
+   the user signed in; a missed run catches up when the PC is back.
+
+Say that the real monthly cost comes from the dry run in stage 9; if the plan needs more Google searches than the
+free 1,000 a month, the miner simply pauses until next month unless they raise the budget.
+
+## Stage 6. Keys
+
+First run `miner check`. A key whose line already says READY was made earlier (the user may have done the guides
+ahead of time): say so and skip its guide, but still ask the question listed under it. Do the others one at a
+time, each with its guide. After each, run `miner check` and read its line for that key aloud.
+
+1. **Google Places key** (required): [google-places-key.md](google-places-key.md). Then `miner key places`.
+   Ask: "Do you already use other Google Maps services on the same Google billing account?" If yes, the free 1,000
+   searches are shared: lower `budgets.places_monthly.atmosphere` to what is left.
+2. **Gemini key** (strongly recommended, free): [gemini-key.md](gemini-key.md). Then `miner key gemini`. Without
+   it, the review signal stays blank ("not checked").
+3. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `miner key apify`, and
+   ask for a monthly cap in dollars [4.50, inside the free $5] → `budgets.apify_monthly_usd`.
+
+A key line that says BROKEN: read the message, follow the guide's "If it fails" section, never retry blindly.
+
+## Stage 7. Test the area and the categories on Google
+
+Write a first `settings.json` with what you have so far (so the commands can read the country and language), then:
+
+1. For each named area: `miner try-area "<name>"`. Show the user what Google matched and how big it is. If Google
+   matched the wrong place, make the name more exact ("Springfield, Illinois"). For a circle, copy the `center` it
+   prints into that area's `center`.
+2. For each category: `miner try-category --area "<first area>" --type <included_type> --query "<query>"`.
+   Show the names that came back. Ask: "Are these the kind of businesses you mean?" If many are wrong, change the
+   type or the words and try again. Each try costs two to four of the 5,000 free "Pro" searches, not the 1,000 the
+   daily run uses. When the result has a `note` that the square was widened, pass it on: trades that visit their
+   customers are spread thin on the map, and that does not make the category wrong. Businesses with a shop (car
+   workshops, say) are often gathered in another part of town; ask whether that part should be added as an area.
+
+## Stage 8. Where the leads go
+
+Ask: "Google Sheet (recommended: a daily email too) or an Excel file on this PC?"
+
+- **Google Sheet**: if `sheet.json` already has a `url`, the sheet was connected earlier: set `output.kind` to
+  `sheet`, run `miner check`, and if its Google Sheet line says READY, skip the guide. Otherwise follow
+  [google-sheet.md](google-sheet.md) with them. Then ask: "Do you want one email a day with
+  the result?" [yes] → `output.daily_email`. It goes to the Google account that owns the sheet unless they name
+  another address (`output.email_to`).
+- **Excel file**: `output.kind` = `excel`. Leads go to `data\leads.xlsx` (then `leads-2.xlsx` after 25,000 leads), with a "Read me" tab explaining each
+  column. No daily email. Tell them: close the file before the daily run's time, because Windows does not let the
+  miner add rows to a file that is open in Excel (the run then stops and the next one adds them).
+- **CSV** only if they ask for one to import into another tool: `output.kind` = `csv`, `data\leads.csv`. Do not
+  offer it for Excel: Excel shows a CSV wrongly on many PCs (phone numbers lose their "+", and on a German or
+  French Windows every row lands in one column).
+
+Now show the whole plan in plain words (not JSON): what they sell, the categories, the areas, each signal, the
+filters, how many and when, where the leads go. Ask: "Is this right?" Fix anything, then write the final
+`settings.json` and run `miner check`. Every line must say READY (or MISSING for a key they chose not to use).
+
+## Stage 9. Dry run, shown to the user
+
+Say first: "This will search Google for real (using some of the free searches) and screen reviews, but write
+nothing to your sheet." Then:
+
+1. `miner run --count 10 --dry-run`. It can take a few minutes.
+2. Show the report, then the leads as a short table: name, town, phone, review quote, website signals, signals
+   found. Read them from the run record's `preview` (every column of the first 15 leads, in `data\runs\`). The
+   user can open the whole list too: the report names the preview file (an Excel file).
+3. For every review quote, ask: "Is this the problem you fix?" If the AI marked reviews the user disagrees with,
+   reword the `levels` or the `keywords` and run the dry run again (it reuses the businesses already found, so it
+   costs almost no new searches).
+4. Look at the names for national brands and big chains (a fashion, supermarket, phone or bank brand). The miner
+   finds a chain by meeting its branches, so a brand with one branch in the searched squares gets through on the
+   first runs. Name the ones you spot and ask: "These look like chains. Shall I skip them?" On a yes, add one
+   distinctive word or phrase of each name to `leads.skip_name_words` (whole words: "bruna" skips "Bruna", not
+   "Brunavilla").
+5. `miner estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
+   budget, Apify dollars against their cap, how long the areas last. If the plan does not fit, suggest fewer leads
+   per run, fewer days, or more areas. If it has a "Google Cloud" line, the daily limit they set in stage 6 is too
+   low for the plan: walk them through raising it (google-places-key.md, step 6) before the first real run.
+
+Ask: **"Shall I make the first real run now?"** Wait for a clear yes.
+
+## Stage 10. First real run and the schedule
+
+1. `miner daily`: the same job the Windows task will start each day (self-test, the run, the daily email), so
+   the user sees all of it work once while you are both watching. Show the report it prints. Point to the new
+   rows in their sheet (or `data\leads.xlsx`). If they chose the daily email, ask them to check their inbox (it goes
+   to the Google account that owns the sheet, or to `output.email_to`). `miner run` sends no email: it is for
+   "run it now" later. Today then counts as done: the schedule's first run is the next chosen day.
+2. Ask: "Shall I set up the daily run for <days> at <time>?" On yes: `miner schedule install`, then
+   `miner schedule show`.
+3. Set `"onboarding_complete": true` in `settings.json`.
+4. Show them their page: ask them to double-click "Open Leads Miner" in this folder. Go through one lead with them (the
+   number, what the customer wrote, the signs) and the buttons. It is where they work from now on.
+5. Tell them how to talk to you about it later: "run it now", "pause it", "how is it going?", "change my area".
+
+Onboarding is done. From now on, follow "After onboarding" in [CLAUDE.md](../CLAUDE.md).
