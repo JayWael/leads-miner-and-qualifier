@@ -141,6 +141,11 @@ class PublicWording(unittest.TestCase):
 
 
 class ReadmeCommands(unittest.TestCase):
+    def test_who_made_it_is_said_at_the_top_with_a_link(self):
+        # At the bottom, where it stood first, nobody saw it.
+        with open(os.path.join(REPO, "README.md"), encoding="utf-8") as f:
+            self.assertIn("[Jay Wael](https://www.jaywael.com)", f.read()[:600])
+
     def test_the_readme_lists_every_command(self):
         # The README promises "nothing hidden": every command must be listed there.
         with open(os.path.join(REPO, "miner", "__main__.py"), encoding="utf-8") as f:

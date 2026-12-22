@@ -2,6 +2,9 @@
 
 **Fresh local leads every weekday, each checked for signs it needs what you sell.**
 
+Created by **[Jay Wael](https://www.jaywael.com)**, who builds systems that find and qualify leads, from the internet
+to the CRM. See his work at **[www.jaywael.com](https://www.jaywael.com)**.
+
 You tell it what you sell, to which kind of business, and where. Every weekday it searches Google Maps, skips every
 business it has already found, reads each new business's own website and reviews, and adds the new ones to your
 Google Sheet (or an Excel file) with the reasons to call that it found next to each one, the likeliest first:
@@ -244,7 +247,12 @@ chosen, tried and dropped, [docs/SETTINGS.md](docs/SETTINGS.md) every
 setting, and [ROADMAP.md](ROADMAP.md) what comes next. `tests\run_all.py` runs every test offline, and
 `tools\audit.py` runs every quality and security check (tests, secret scan, known-vulnerable packages, linters).
 
-## Credit and licence
+## Who made it
 
-Created by [Jay Wael](https://www.jaywael.com). MIT licence: see [LICENSE](LICENSE). The page's icons are from
+[Jay Wael](https://www.jaywael.com) builds systems that find and qualify leads, from the internet to the CRM. To see
+what else he has built, or to get in touch: **[www.jaywael.com](https://www.jaywael.com)**.
+
+## Licence
+
+MIT: see [LICENSE](LICENSE). The page's icons are from
 [Lucide](https://lucide.dev), free under its own licence: see [docs/ICONS.md](docs/ICONS.md).
