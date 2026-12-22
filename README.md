@@ -5,9 +5,10 @@
 Created by **[Jay Wael](https://www.jaywael.com)**, who builds systems that find and qualify leads, from the internet
 to the CRM. See his work at **[www.jaywael.com](https://www.jaywael.com)**.
 
-You tell it what you sell, to which kind of business, and where. Every weekday it searches Google Maps, skips every
-business it has already found, reads each new business's own website and reviews, and adds the new ones to your
-Google Sheet (or an Excel file) with the reasons to call that it found next to each one, the likeliest first:
+You built a service, and now you need clients for it. Tell the miner what you sell, to which kind of business, and
+where. Every weekday it searches Google Maps, skips every business it has already found, reads each new business's own
+website and reviews, and adds the new ones to your Google Sheet (or an Excel file) with the reasons to call that it
+found next to each one, the likeliest first:
 
 > **Harbour Lane Bistro**, Manchester, +44 161 496 0101, bookings@harbourlane.example
 > Review signal: 1. *"Then we saw a mouse run along the skirting board near our table." (Google review, 2026-11-20)*
@@ -47,9 +48,16 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 
 ## Is this for me?
 
-- **Yes, if** you sell a service to local businesses (an agency, a trade supplier, a B2B service) and want a short,
-  fresh list each day, checked for reasons to call.
-- **Not for** buying huge contact lists or emailing people in bulk. It needs a Windows PC.
+- **Yes, if you built a service and are looking for your first clients.** Maybe you made it with your own Claude, and the
+  next question is who to sell it to. This gives you names to contact every day, the likeliest first.
+- **Yes, if you already sell to local businesses** (an agency, a trade supplier, a B2B service) and want new ones all the
+  time.
+- **For calls, and for email too.** Every lead has a phone number, unless you turn that rule off. About 4 in 10 also have
+  an email, taken from the business's own website (104 of 236 businesses in live tests; your trade will differ). The
+  miner finds the leads. You write to them or call them yourself: see [Responsible use](#responsible-use) first.
+- **10 leads a day, or 500, or up to 10,000.** Up to about 200 a weekday is free, and
+  [this table](#more-leads-a-day) shows what more costs.
+- **Not for** finding private people, or businesses that are not on Google Maps. It needs a Windows PC.
 
 | | Lead database | Google Maps scraper | By hand | **This miner** |
 |---|---|---|---|---|

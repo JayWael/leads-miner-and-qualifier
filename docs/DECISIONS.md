@@ -14,6 +14,7 @@ stranger could undo by mistake, add it.
 | Choice | Why |
 |---|---|
 | **It finds and checks businesses. It never contacts them.** | Who to call, and how, is the user's decision and their legal responsibility. A tool that sends messages would need consent rules for every country. |
+| **It is for anyone who needs clients, first-time founders above all: any volume, for calls or for email.** | Many who download it built a service with their own Claude and now ask who to sell it to. No text may turn them away for wanting many leads or emails: "huge" is relative, and 500 a day is an ordinary need. Say what is true instead: it finds emails only where the business prints one, and it sends nothing. |
 | **Every trade, country and language, with nothing built in.** | The user's answers in onboarding supply the trade, the area, the words and the problem. A helpful default for one trade ("dealers are not repair shops") is a wrong rule for every other one. |
 | **It runs on the user's own PC with the user's own keys.** | No server means no monthly cost, no one else holding their list, and nothing for the author to keep running or to leak. |
 | **Setup is a conversation with Claude Code, not a form.** | The questions depend on the answers, and each answer is tested against Google before the next one. A form cannot do that, and a wrong area or category is only seen when real businesses come back. |
