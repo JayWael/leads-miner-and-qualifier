@@ -33,6 +33,24 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 > for every change. Before release it was run live, from onboarding to the daily email, for different trades in
 > several countries. See [CHANGELOG.md](CHANGELOG.md).
 
+## What it found in real tests
+
+Eight test runs in December 2026, each for a different service:
+
+| You sell | It looked at | What a customer had written there |
+|---|---|---|
+| Pest control | Restaurants in Manchester | Several mice came out and ran around our table during the Sunday roast. |
+| Air-conditioning repair | Gyms in Valencia | We train at 31 degrees at nine in the evening, without decent air conditioning. *(from Spanish)* |
+| Commercial cleaning | Gyms in Dublin | The men's showers are rusty, dirty and only partly working. |
+| Night cleaning | Gyms in Lyon | The washrooms smell strongly of damp and stale air. *(from French)* |
+| Laundry and clean linen | Guest houses in Edinburgh | The bedding looked very old and did not seem clean. |
+| Bookkeeping staff | Accounting firms in Lakewood, Colorado | Over a month of calls and emails, and still no answer. |
+| Online appointment booking | Dentists in Columbus, Ohio | A simple repair was booked for 3:40. I got out at 6:00. |
+| Managed Wi-Fi | Hotels in Milan | The internet is down, so the smart TV plays nothing either. *(from Italian)* |
+
+*(Real reviews, retold in short and without the business's name, out of fairness to the owners. In your own list you get the
+exact sentence, word for word, next to the name and the phone number.)*
+
 ## Why it is different
 
 | | What you get | Why it matters |

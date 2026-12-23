@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 (2026-12-24)
+
+- **The README shows what it found in real tests:** eight services, eight kinds of business, and what a customer had written
+  about each. Nothing in the program changed.
+
 ## 0.6.0 (2026-12-23)
 
 - **The name is now Leadvark**, with a logo of its own: a tunnel dug down and across to one lead. It was called "Leads Miner

@@ -66,6 +66,9 @@ stranger could undo by mistake, add it.
 - **A second listing with the same phone is a warning, not a fault.** Counted as a fault, one copy in a batch of four
   refuses the three good rows.
 
+- **The README retells real reviews without the business's name.** An exact quote leads anybody to the business. The user's own list
+  has the exact words and the name, because the user is going to call them.
+
 **Time and retries**
 
 - **The Windows task fires every 30 minutes for 6 hours.** Each firing does nothing once the day is finished. That is how
