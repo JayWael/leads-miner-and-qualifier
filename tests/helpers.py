@@ -124,6 +124,19 @@ def _quiet():
 _quiet()
 
 
+def _no_waiting_for_the_disk():
+    """The miner forces every save onto the disk, so that it survives a power cut. No test cuts the power, and with eight
+    parts side by side that waiting was a third of the time here and more on GitHub's slow disks, where the tests ran
+    past their time limit. `REAL_SAVED` is what the miner itself uses (test_db.py checks it)."""
+    from miner import db
+    os.fsync = lambda fd: None
+    real, db.SAVED = db.SAVED, "OFF"
+    return real
+
+
+REAL_SAVED = _no_waiting_for_the_disk()
+
+
 class HomeCase(unittest.TestCase):
     """A test case with its own empty home folder (keys, settings, data)."""
 

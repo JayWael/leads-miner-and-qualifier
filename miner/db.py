@@ -84,6 +84,9 @@ def path():
     return os.path.join(common.home(), "data", "miner.db")
 
 
+SAVED = "FULL"                  # when a change counts as saved (connect says why); the tests switch it off for speed
+
+
 def connect():
     """The open connection for the current data folder (one per folder: the tests change it per test)."""
     p = path()
@@ -97,7 +100,7 @@ def connect():
             # change is on the disk, power cut or not. The faster NORMAL can lose the last few changes, and here
             # those are squares already paid for and leads already written.
             conn.execute("PRAGMA journal_mode=WAL")
-            conn.execute("PRAGMA synchronous=FULL")
+            conn.execute("PRAGMA synchronous=" + SAVED)
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(places)")}
             if cols and "shared_domain" not in cols:
                 # A database from a build before this column: the column is added empty, and user_version 1 asks

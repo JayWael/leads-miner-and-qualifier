@@ -1,10 +1,11 @@
 """The database (miner/db.py): verdicts are not checked twice, and a new branch found mid-sweep turns a waiting
 candidate into a chain."""
 import copy
+import os
 
-from helpers import SETTINGS, HomeCase, TODAY, places_fixture
+from helpers import REAL_SAVED, SETTINGS, HomeCase, TODAY, places_fixture
 
-from miner import db, filters, known, settings as settings_mod, sweep
+from miner import common, db, filters, known, settings as settings_mod, sweep
 
 
 def stored(rec):
@@ -97,6 +98,20 @@ class Database(HomeCase):
         self.assertEqual(k.match(name="Copper Pot", street="2 Mill St"), "already in your sheet")
         self.assertEqual(k.match(name="Copper Pot", street="9 Other Rd"), "")
         self.assertEqual(known.Known().match(phone="+44 161 496 0101"), "")       # each run reads the output again
+
+
+class SavedForReal(HomeCase):
+    """The other tests skip the wait for the disk (helpers.py); the miner itself never may: a square that is paid for and a
+    lead that is written must survive a power cut."""
+
+    def test_the_miner_waits_until_a_save_is_on_the_disk(self):
+        self.assertEqual(REAL_SAVED, "FULL")
+        self.patch(db, "SAVED", REAL_SAVED)
+        self.assertEqual(db.connect().execute("PRAGMA synchronous").fetchone()[0], 2)          # 2 = FULL
+        forced = []
+        self.patch(os, "fsync", forced.append)
+        common.save_json(os.path.join(self.home, "some.json"), {"a": 1})
+        self.assertEqual(len(forced), 1)
 
 
 class ChainFoundMidSweep(HomeCase):

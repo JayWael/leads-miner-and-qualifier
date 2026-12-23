@@ -210,8 +210,8 @@ day comes to roughly 25 to 50 GB a year in `data/miner.db`.
 ## Tests
 
 `.venv\Scripts\python.exe tests\run_all.py` runs everything offline, in parts side by side, in about a minute.
-Each test gets its own
-temporary home folder (`LEADMINER_HOME`) and fakes for Google, Gemini, Jev, Apify and websites (`tests/helpers.py`).
+The tests skip the miner's wait for the disk after every save (`helpers.py` says why). Each test gets its own temporary
+home folder (`LEADMINER_HOME`) and fakes for Google, Gemini, Jev, Apify and websites (`tests/helpers.py`).
 `helpers.py` also refuses every name lookup and connection except the PC's own, so a code path a fake misses fails
 like a dead network instead of reaching the internet, and `run_all.py` fails the whole run if any test tried.
 
@@ -232,7 +232,8 @@ header check, plain-text phones, a retried batch written once, rows past the she
 spreadsheet); the test is skipped where Node is not installed.
 
 GitHub runs the same tests, plus the secret scan over every tracked file, on Windows with Python 3.11 and the newest
-Python, for each push and pull request (`.github/workflows/tests.yml`). A second job installs from the ZIP the way a
+Python, for each push and pull request (`.github/workflows/tests.yml`), each half of the parts on a machine of its own
+(`--share 1/2`). A second job installs from the ZIP the way a
 new user does (`setup.ps1`, a folder name with a space and an accent), then breaks the environment the way removing
 Python does and runs setup again. No offline test covers `setup.ps1`: it downloads packages.
 

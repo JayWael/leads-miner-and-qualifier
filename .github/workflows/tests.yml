@@ -6,6 +6,8 @@
 # pull request from a stranger never ran it at all. This is the same check, done where everyone can see the result.
 # * Windows only: the miner is Windows-only (Task Scheduler, pythonw, Notepad).
 # * Two Pythons: the oldest one the miner supports (3.11) and the newest one GitHub offers (3.x).
+# * Two shares, each on a machine of its own: these machines need many times longer than a PC, and on one of them the whole
+#   suite ran past the time limit.
 # * Read-only token, actions pinned to a full commit (the tag in the comment): a changed or hijacked action tag
 #   cannot run new code here, and this workflow cannot write to the repository. Checked by OpenSSF Scorecard.
 # * The "install" job does what a new user does: the ZIP, unpacked in a folder with a space and an accent in its name,
@@ -29,6 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.x"]
+        share: ["1/2", "2/2"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -41,7 +44,7 @@ jobs:
       - name: Secret scan (every tracked file)
         run: python tools/scan_secrets.py --all
       - name: Offline tests
-        run: python tests/run_all.py
+        run: python tests/run_all.py --share ${{ matrix.share }}
 
   install:
     runs-on: windows-latest
