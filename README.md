@@ -1,12 +1,12 @@
 # Leads Miner and Qualifier
 
-**Fresh local leads every weekday, each checked for signs it needs what you sell.**
+**Fresh local leads every day, each checked for signs it needs what you sell.**
 
 Created by **[Jay Wael](https://www.jaywael.com)**, who builds systems that find and qualify leads, from the internet
 to the CRM. See his work at **[www.jaywael.com](https://www.jaywael.com)**.
 
 You built a service, and now you need clients for it. Tell the miner what you sell, to which kind of business, and
-where. Every weekday it searches Google Maps, skips every business it has already found, reads each new business's own
+where. Every day it searches Google Maps, skips every business it has already found, reads each new business's own
 website and reviews, and adds the new ones to your Google Sheet (or an Excel file) with the reasons to call that it
 found next to each one, the likeliest first:
 
@@ -27,7 +27,7 @@ It runs on your own Windows PC, with your own free Google keys. Your own [Claude
 sets it up with you: it asks plain questions, a few at a time, tests your answers against Google, shows you a dry
 run, and only then makes the first real run. No subscription, no shared lead database.
 
-> **Status: version 0.3, the first public release.** Every part has automated tests that run offline, on GitHub,
+> **Status: version 0.4.** Every part has automated tests that run offline, on GitHub,
 > for every change. Before release it was run live, from onboarding to the daily email, for different trades in
 > several countries. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -39,7 +39,7 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 | **Quotes nobody made up** | The AI only points at a sentence; the miner copies that sentence word for word from the review. | No invented "evidence" in front of a customer. |
 | **Never the same business twice** | It remembers every business it has seen and every one already in your sheet. | Your list grows only with new names, and no business is bought or checked twice. |
 | **Yours, on your PC** | Your keys, your sheet, your data. Nothing is sent to us: there is no server of ours. | No vendor holds your list, and no competitor buys the same one. |
-| **Free to start, honest about cost** | Free up to about 200 leads a weekday. Before anything paid, it measures a dry run in your area and shows the monthly cost and the most its limits allow. Every paid service has a hard cap. | No surprise bills. |
+| **Free to start, honest about cost** | Free up to about 140 leads a day, seven days a week. Before anything paid, it measures a dry run in your area and shows the monthly cost and the most its limits allow. Every paid service has a hard cap. | No surprise bills. |
 | **Any trade, any country, any language** | Tested on real businesses in 12 countries and 8 languages (English, German, French, Spanish, Italian, Dutch, Japanese, Arabic). | It fits your niche, not a template. |
 | **A page to call from** | One lead at a time: the number to call, the customer's own words, the signs found. One button gets more leads, one switch turns the daily run on or off. | No spreadsheet skills needed to start calling. |
 | **Set up by talking** | Claude Code asks plain questions, tests your answers against Google, shows a dry run, then starts the daily runs. | No settings files, no code. |
@@ -55,7 +55,7 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 - **For calls, and for email too.** Every lead has a phone number, unless you turn that rule off. About 4 in 10 also have
   an email, taken from the business's own website (104 of 236 businesses in live tests; your trade will differ). The
   miner finds the leads. You write to them or call them yourself: see [Responsible use](#responsible-use) first.
-- **10 leads a day, or 500, or up to 10,000.** Up to about 200 a weekday is free, and
+- **10 leads a day, or 500, or up to 10,000.** Up to about 140 a day is free, and
   [this table](#more-leads-a-day) shows what more costs.
 - **Not for** finding private people, or businesses that are not on Google Maps. It needs a Windows PC.
 
@@ -73,13 +73,14 @@ The miner itself is free (MIT licence). You need a paid Claude plan for Claude C
 conversation) and any check-ins use some of your plan's usage. The daily runs use none: they are a plain program
 that Windows starts, with no AI agent in the loop.
 
-At up to about 200 leads a weekday, the services below cost nothing: the miner stays inside their free allowances
+At up to about 140 leads a day, every day of the week, the services below cost nothing: the miner stays inside their free allowances
 by default.
 
 | Service | What it is for | Cost |
 |---|---|---|
 | Google Places API | Finding businesses, their phone, website, hours and up to 5 reviews | **Free for 1,000 searches a month.** One search returns up to 20 businesses. The miner stops at 950 by default. Google asks for a billing account (a card) even for free use; you can also set a daily limit in Google Cloud as a second lock. |
-| Gemini API (Google AI Studio) | The AI that screens reviews for the problem you fix | **Free key, no card.** About one call per 8 reviews. |
+| **The AI that screens the reviews**, your choice: Gemini | Sorts each review by the problem you fix | **Free key, no card**, up to 500 requests a day (about 3,000 leads). Above that Google needs billing: about $0.14 per 1,000 reviews. |
+| or Jev (TypeSafe's decision model, through OpenRouter) | The same job | **Paid, cents a month:** about $0.04 per 1,000 reviews, from credit you buy first ($5 is the usual start, plus a small fee). No daily limit. Off unless you choose it and set a monthly cap. |
 | Apify (optional) | Searching *all* of a business's reviews for your keywords, Google and Facebook ads, job ads | Free plan: $5 of credit a month. Off unless you turn it on and set a monthly cap. |
 | Google Sheets + Apps Script | Your lead list and the daily email | Free. |
 
@@ -89,22 +90,23 @@ depends on the trade and the town, so the estimate is measured, never guessed.
 
 ### More leads a day
 
-It can mine up to 10,000 leads a day. Past the free allowances, Google charges per search and Gemini needs a paid
-key. Rough costs with typical numbers (22 weekdays a month, the optional Apify checks off):
+It can mine up to 10,000 leads a day. Past the free allowances, Google charges per search. Gemini needs a paid
+key from about 3,000 leads a day, and there Jev costs far less. Rough costs with typical numbers (every day of the month, the
+optional Apify checks off, the total with Gemini):
 
-| Leads a day | Google searches a month | Google | AI screener | Total a month | Per lead | Hours a day |
-|---|---|---|---|---|---|---|
-| 100 | 484 | $0 | free | $0 | $0.000 | 0.1 |
-| 200 | 968 | $0 | free | $0 | $0.000 | 0.2 |
-| 500 | 2,398 | $56 | free | $56 | $0.005 | 0.5 |
-| 1,000 | 4,796 | $152 | free | $152 | $0.007 | 0.9 |
-| 2,500 | 11,968 | $439 | free | $439 | $0.008 | 2.3 |
-| 5,000 | 23,914 | $917 | $30 | $946 | $0.009 | 2.9 |
-| 10,000 | 47,828 | $1,873 | $59 | $1,933 | $0.009 | 3.3 |
+| Leads a day | Google searches a month | Google | AI screener: Gemini | or Jev | Total a month | Per lead | Hours a day |
+|---|---|---|---|---|---|---|---|
+| 50 | 330 | $0 | free | $0.08 | $0 | $0.000 | 0.0 |
+| 140 | 930 | $0 | free | $0.21 | $0 | $0.000 | 0.1 |
+| 500 | 3,270 | $91 | free | $0.76 | $91 | $0.006 | 0.4 |
+| 1,000 | 6,540 | $222 | free | $1.51 | $222 | $0.007 | 0.9 |
+| 2,500 | 16,320 | $613 | free | $3.78 | $613 | $0.008 | 2.2 |
+| 5,000 | 32,610 | $1,264 | $27 | $7.56 | $1,291 | $0.009 | 2.9 |
+| 10,000 | 65,220 | $2,569 | $53 | $15.12 | $2,622 | $0.009 | 3.4 |
 
 These are estimates, not quotes: your trade and town change every number. For your own figure, run
 `python -m miner estimate --leads-per-day 2000` (any number up to 10,000). After a dry run in your area it uses your
-measured numbers and lists the settings to change. Prices are Google's and Gemini's public price lists (the source
+measured numbers and lists the settings to change. Prices come from the services' public price lists (the source
 and date are in `miner/costs.py`). Big volumes need areas big enough to hold that many businesses: the estimate says
 how long yours will last.
 
@@ -122,7 +124,7 @@ how long yours will last.
    inside the folder; nothing else on your PC changes.
 3. Open the folder in Claude Code and say **"start onboarding"**.
 
-Onboarding takes about 30 to 45 minutes, most of it making the two free keys. Claude never asks you to paste a key
+Onboarding takes about 30 to 45 minutes, most of it making the two keys. Claude never asks you to paste a key
 into the chat: it opens a Notepad window for each key, and the key stays in a file on your PC that git never uploads.
 
 ## Your page
@@ -163,8 +165,10 @@ this PC can reach:
 3. **The business's own website.** Its email (only one printed on its own pages), its Facebook page, and your
    website checks (for example "no online booking"). Pages that belong to someone else are dropped: a same-named
    business in another town, a domain taken over by a casino, an internet provider's notice page.
-4. **Reviews.** Reviews that contain your keywords and have the stars you chose go to the AI, which sorts each one
-   into "clear", "hint" or "no" for the problem you described and points at the sentence that shows it. The quote
+4. **Reviews.** Reviews that contain your keywords and have the stars you chose go to the AI you picked in the setup,
+   **Gemini** (Google's, free) or **Jev** (TypeSafe's decision model, a few cents a month). It sorts each one into
+   "clear", "hint" or "no" for the problem you described and points at the sentence that shows it. In a test on 207
+   real reviews in 8 languages, which Claude had read and sorted first, Gemini agreed on 91% and Jev on 95%. The quote
    in your sheet is that exact sentence: the AI cannot invent words.
 5. **More signals** (optional): hours closed per week, a rating range, no website, Google or Facebook ads, a job ad
    related to what you sell.
@@ -180,12 +184,13 @@ your sheet, so with the Excel or CSV file there is none; each day's result is in
 
 ## Your keys and your data
 
-- Keys live in `google-places-key.txt`, `gemini-key.txt` and `apify-key.txt` in this folder. `.gitignore` keeps them,
+- Keys live in `google-places-key.txt`, `gemini-key.txt`, `openrouter-key.txt` and `apify-key.txt` in this folder. `.gitignore` keeps them,
   `settings.json`, `sheet.json` and `data/` out of git, and a scan blocks any commit that contains something shaped
   like a key.
 - Everything the miner learns stays in `data/` on your PC. What leaves your PC:
   - **Google Places**: your search words and map squares.
-  - **Gemini**: the text of the reviews to screen, with the problem you described.
+  - **Gemini, or OpenRouter for Jev** (the one you chose): the text of the reviews to screen, with the problem you
+    described. On Gemini's free tier Google may use what is sent to improve its products; OpenRouter does not train on it.
   - **Apify** (only for the checks you turn on): Google place IDs with your review keywords, website addresses
     (Google ads), Facebook page addresses (Facebook ads), or your job titles and area (job ads).
   - **The businesses' own websites**: the miner reads a few pages of each, like a visitor, from your internet
@@ -224,12 +229,12 @@ Claude runs these for you; they are listed so you can see there is nothing hidde
 | `python -m miner run` | A real run (no email). `--resume` continues today's stopped run: the same number of leads, and no search is paid for twice. |
 | `python -m miner daily` | The daily job the Windows task starts: a self-check, a real run, and the daily email. Once a day. |
 | `python -m miner estimate` | What your plan will use each month, measured on your own runs. |
-| `python -m miner estimate --leads-per-day 2000` (`--days 22`, `--table`) | What any daily volume up to 10,000 would cost and how long each run would take. Writes nothing. |
+| `python -m miner estimate --leads-per-day 2000` (`--days 30`, `--table`) | What any daily volume up to 10,000 would cost and how long each run would take. Writes nothing. |
 | `python -m miner status` | This month's usage against your budgets. |
 | `python -m miner ui` | Opens your page in the browser, the same as double-clicking **Open Leads Miner**. |
 | `python -m miner schedule install` / `show` / `remove` | The daily Windows task. |
 | `python -m miner selftest` | A fast check of the install that uses no internet. |
-| `python -m miner key places` (or `gemini`, `apify`) | Opens that key's file in Notepad, so the key never passes through the chat. |
+| `python -m miner key places` (or `gemini`, `openrouter`, `apify`) | Opens that key's file in Notepad, so the key never passes through the chat. |
 | `python -m miner sheet-setup` | Connects your Google Sheet (onboarding). |
 | `python -m miner try-area "<place>"` | Shows how Google understands an area name (onboarding; free). |
 | `python -m miner try-category --area "<place>" --type <type> --query "<words>"` | Shows what one category finds in a small square of the area (onboarding; free). |

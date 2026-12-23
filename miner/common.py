@@ -5,7 +5,7 @@ WHY ONE MODULE
 Every other module needs the same four things, and copies drift. Two rules matter most:
 
 * **Keys are read here and nowhere else**, from one-line text files git ignores (`google-places-key.txt`,
-  `gemini-key.txt`, `apify-key.txt`). A key is never printed, logged or put in an error message: errors from
+  `gemini-key.txt`, `apify-key.txt`, `openrouter-key.txt`). A key is never printed, logged or put in an error message: errors from
   the services are passed through `redact()` first, because some APIs echo the key back.
 * **JSON is written atomically** (write a temporary file, then rename). The miner is often stopped mid-run (a PC
   going to sleep, a power cut, the user closing the window). A half-written file of map squares or places would
@@ -199,6 +199,7 @@ KEY_FILES = {
     "places": "google-places-key.txt",
     "gemini": "gemini-key.txt",
     "apify": "apify-key.txt",
+    "openrouter": "openrouter-key.txt",
 }
 _SEEN_KEYS = set()
 

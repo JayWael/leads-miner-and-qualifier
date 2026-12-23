@@ -235,7 +235,7 @@ def report_text(rec):
     # "$0.00" after two paid job searches ($0.002) reads as if nothing ran.
     paid = "under $0.01" if 0 < usd < 0.005 else "$%.2f" % usd
     lines.append("Cost this run: Apify %s; AI screener %s (%s)" % (
-        paid, common.count(rec.get("ai_calls", 0), "call"), rec.get("ai_plan") or "free tier"))
+        paid, common.count(rec.get("ai_calls", 0), "call"), rec.get("ai_plan") or "Gemini, free tier"))
     warnings = rec.get("warnings") or []
     for w in warnings[:8]:
         lines.append("Warning: %s" % w)
@@ -432,13 +432,10 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
                                "so" % common.count(missed, "website"))
     common.say("Screening the reviews")
     t0 = time.time()
-    scr = screener.Screener(common.read_key("gemini"), s["budgets"].get("gemini_daily_calls"),
-                            per_minute=s["budgets"].get("gemini_per_minute"))
-    # Above 15 a minute the key cannot be on the free tier (its limit), so the report must not say "free".
-    rec["ai_plan"] = "paid key" if float(s["budgets"].get("gemini_per_minute") or 0) > 15 else "free tier"
+    scr = screener.make(s)
     client = apify.Apify(common.read_key("apify"), s["budgets"])
     reviews.apply(cands, s, scr, client, rec)
-    rec["ai_calls"] = scr.calls
+    rec["ai_calls"], rec["ai_usd"], rec["ai_plan"] = scr.calls, scr.usd, scr.plan()
     step("reviews", t0)
     rows = []
     chains = db.key_counts({k for c in cands for k in filters.chain_keys(c)})

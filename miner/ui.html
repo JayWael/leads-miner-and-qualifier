@@ -367,6 +367,7 @@ async function ask(path, body) {
   return res.json();
 }
 const byId = id => document.getElementById(id);
+const cents = n => n < 0.01 ? "under $0.01" : usd(n);
 const num = n => n.toLocaleString("en-GB"), usd = n => "$" + n.toLocaleString("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const many = (n, one, more) => num(n) + " " + (n === 1 ? one : more || one + "s");
 const span = min => min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + min % 60 + " min" : "");
@@ -623,12 +624,14 @@ function calculator() {
         h("tbody", {},
           row("Google searches", num(p.needs.google) + " a month", num(limits.google || 0), g, p.usd.google ? usd(p.usd.google) : free),
           r ? row("Of them in one run", num(p.needs.run), num(limits.run), true, "") : null,
-          row("AI calls", num(p.needs.ai) + " a day", num(limits.ai || 0), p.short.includes("ai"), p.usd.ai ? usd(p.usd.ai) : free),
+          sums.screener === "jev" ? row("AI screener (Jev)", cents(p.needs.ai), usd(limits.ai), p.short.includes("ai"), cents(p.usd.ai))
+            : row("AI calls (Gemini)", num(p.needs.ai) + " a day", num(limits.ai || 0), p.short.includes("ai"), p.usd.ai ? usd(p.usd.ai) : free),
           p.needs.apify ? row("Paid checks", usd(p.needs.apify), usd(limits.apify || 0), p.short.includes("apify"), usd(p.usd.apify)) : null),
         h("tfoot", {}, h("tr", {}, h("th", {scope: "row"}, "Total"), h("td", {}, p.usd.total ? "about " + (p.usd.lead < .01 ? (p.usd.lead * 100).toFixed(1) + " cents" : usd(p.usd.lead)) + " a lead" : ""), sums.now ? h("td", {}) : null, h("td", {}, p.usd.total ? usd(p.usd.total) : free)))),
       h("p", {class: "small muted"}, "Each run takes about " + span(Math.max(1, p.minutes)) + (p.fits_day ? "" : ", too long for one run a day: split it over two times") + "."
         + (land && land.left && sums.now ? " Your area lasts about " + many(Math.max(1, Math.floor(land.left * sums.per_square / p.needs.run)), "run") + " at this pace." : "")
-        + " Counted for " + sums.days + " runs a month, with " + (sums.measured ? "the numbers of your own last search." : "typical numbers; your own trial run makes them yours." + (sums.now ? "" : " You also need a paid Claude plan, for Claude Code."))),
+        + " Counted for " + sums.days + " runs a month, with " + (sums.measured ? "the numbers of your own last search." : "typical numbers; your own trial run makes them yours." + (sums.now ? "" : " You also need a paid Claude plan, for Claude Code."))
+        + (sums.screener === "jev" ? " Gemini in place of Jev: " + (p.usd.gemini ? usd(p.usd.gemini) + " a month." : "free.") : " Jev in place of Gemini: " + cents(p.usd.jev) + " a month.")),
       !sums.now ? null : mine && !p.short.length ? h("p", {class: "small with-icon"}, icon("check"), "This is your daily number, and your limits fit it.")
         : h("div", {class: "do"}, h("h3", {}, mine ? "To fit your limits to it, tell Claude Code" : "To change to this, tell Claude Code"), field("copy3", "said", "set my limits for " + num(p.leads) + " leads a day", "Copy")));
     amountNow.textContent = num(p.leads);
@@ -666,14 +669,14 @@ function news(s) {
 }
 
 function start(s) {                       // the page before onboarding is finished
-  const begun = s.setup === "halfway" || s.keys.places || s.keys.gemini, words = begun ? "continue onboarding" : "start onboarding";
+  const begun = s.setup === "halfway" || s.keys.places || s.keys.ai, words = begun ? "continue onboarding" : "start onboarding";
   // The answers come before the keys but are saved after them (ONBOARDING.md, stages 1 to 7).
   const steps = [["Installed", true, "The miner is on this PC."], ["Your answers", begun, "What you sell, to whom and where."],
-    ["Google key", s.keys.places, "Free. It lets the miner search the map."], ["AI key", s.keys.gemini, "Free. It screens the reviews."],
+    ["Google key", s.keys.places, "Free. It lets the miner search the map."], ["AI key", s.keys.ai, "Free with Gemini. It screens the reviews."],
     ["Trial run", s.tried, "Ten real leads. Nothing is saved."]];
   const at = steps.findIndex(x => !x[1]);
   show(h("div", {class: "setup"},
-      h("div", {}, h("h1", {}, begun ? "Your setup is not finished yet" : "One conversation, then leads every weekday"),
+      h("div", {}, h("h1", {}, begun ? "Your setup is not finished yet" : "One conversation, then leads every day"),
         h("p", {class: "lede"}, "Claude Code sets the miner up with you, in 30 to 45 minutes, once. It asks its questions in plain words and helps you with every step."),
         h("div", {class: "do"}, h("h3", {}, "Open this folder in Claude Code"), field("copy", "folder", s.folder, "Copy")),
         h("div", {class: "do"}, h("h3", {}, "Then say"), field("copy2", "said", words, "Copy", "big"))),
@@ -723,10 +726,11 @@ function auto(s) {
 function connections(s) {
   const wait = checks === "wait", u = s.usage;
   const rows = Array.isArray(checks) ? checks.map(c => [c.state === "READY", PLAIN[c.name] || c.name, c.state === "READY" ? "" : c.state === "UPDATE" ? "Needs an update. " + c.note : c.note])
-    : [[s.keys.places, "Google key", s.keys.places ? "Saved on this PC" : "Missing"], [s.keys.gemini, "AI key", s.keys.gemini ? "Saved on this PC" : "Missing"]];
+    : [[s.keys.places, "Google key", s.keys.places ? "Saved on this PC" : "Missing"], [s.keys.ai, "AI key", s.keys.ai ? "Saved on this PC" : "Missing"]];
   return h("section", {}, h("h3", {}, "Connections", h("button", {id: "check", type: "button", class: "link", disabled: wait, onclick: check}, icon("again", wait ? "spin" : ""), wait ? "Testing" : "Test them")),
     h("ul", {class: "states"}, rows.map(([good, name, note]) => h("li", {class: good ? null : "hot-text"}, icon(good ? "check" : "info"), h("div", {}, h("b", {}, name), note ? h("p", {}, note) : null)))),
-    u.problem ? null : [h("p", {class: "used"}, num(u.ai) + " of " + num(u.ai_cap) + " AI calls used today"), meter(u.ai, u.ai_cap)],
+    u.problem ? null : u.screener === "jev" ? [h("p", {class: "used"}, (u.jev ? cents(u.jev) : usd(0)) + " of " + usd(u.jev_cap) + " for the AI screener used this month"), meter(u.jev, u.jev_cap)]
+      : [h("p", {class: "used"}, num(u.ai) + " of " + num(u.ai_cap) + " AI calls used today"), meter(u.ai, u.ai_cap)],
     u.problem || !u.apify_cap ? null : [h("p", {class: "used"}, usd(u.apify) + " of " + usd(u.apify_cap) + " for paid checks used this month"), meter(u.apify, u.apify_cap)]);
 }
 

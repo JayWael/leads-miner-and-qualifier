@@ -11,7 +11,7 @@ import urllib.request
 
 from helpers import SETTINGS, HomeCase
 
-from miner import (calculator, common, db, leadnorm, preflight, run as run_mod, schedule, settings as settings_mod,
+from miner import (calculator, common, costs, db, leadnorm, preflight, run as run_mod, schedule, settings as settings_mod,
                    sweep, ui)
 
 
@@ -88,7 +88,7 @@ class FromTenLeadsADayToTenThousand(UiCase):
     def test_the_limits_claude_sets_for_a_volume_are_enough_for_it(self):
         """What the page says to ask for ("set my limits for 1,000 leads a day") must end its own warning."""
         for n in ui.VOLUMES:
-            change = calculator.plan(n, 22)["settings_to_change"]
+            change = calculator.plan(n, 30)["settings_to_change"]
             self.write_settings(leads=dict(SETTINGS["leads"], per_run=n), budgets=self.budgets(
                 places_monthly={"atmosphere": change["budgets.places_monthly.atmosphere"], "enterprise": 0, "pro": 4500},
                 places_per_run=change["budgets.places_per_run"],
@@ -103,10 +103,26 @@ class FromTenLeadsADayToTenThousand(UiCase):
         self.assertEqual((now["limits"]["google"], ui.state()["usage"]["searches_cap"], mine["short"]),
                          (950, 950, ["google", "run"]))
         self.write_settings(leads=dict(SETTINGS["leads"], per_run=1234), budgets=self.budgets(
-            places_monthly={"atmosphere": 7000, "enterprise": 500, "pro": 4500}, places_per_run=400))
+            places_monthly={"atmosphere": 9000, "enterprise": 500, "pro": 4500}, places_per_run=400))
         now = ui.plans()
-        self.assertEqual((now["limits"]["google"], ui.state()["usage"]["searches_cap"]), (7500, 7500))
+        self.assertEqual((now["limits"]["google"], ui.state()["usage"]["searches_cap"]), (9500, 9500))
         self.assertEqual(next(p for p in now["plans"] if p["leads"] == 1234)["short"], [])
+
+    def test_the_page_shows_jevs_budget_when_the_user_chose_jev(self):
+        signals = dict(SETTINGS["signals"], review_complaints=dict(SETTINGS["signals"]["review_complaints"],
+                                                                   screener="jev"))
+        self.write_settings(leads=dict(SETTINGS["leads"], per_run=5000), signals=signals,
+                            budgets=self.budgets(jev_monthly_usd=1.0))
+        costs.add_jev(0.25)
+        now, use = ui.plans(), ui.state()["usage"]
+        mine = next(p for p in now["plans"] if p["leads"] == 5000)
+        self.assertEqual((now["screener"], now["limits"]["ai"], mine["needs"]["ai"]), ("jev", 1.0, mine["usd"]["jev"]))
+        self.assertIn("ai", mine["short"])                          # 5,000 leads a day cost more than this dollar
+        self.assertEqual((use["screener"], use["jev"], use["jev_cap"]), ("jev", 0.25, 1.0))
+        self.write_key("gemini")
+        self.assertFalse(ui.state()["keys"]["ai"])                  # a Gemini key is not the key Jev needs
+        self.write_key("openrouter")
+        self.assertTrue(ui.state()["keys"]["ai"])
 
     def test_before_the_setup_the_calculator_has_no_limits_to_compare_with(self):
         now = ui.plans()
@@ -170,12 +186,12 @@ class TheMapOfTheArea(UiCase):
 class WhatThePageShows(UiCase):
     def test_a_new_user_sees_where_the_setup_stands_and_no_key(self):
         now = ui.state()
-        self.assertEqual((now["setup"], now["keys"]), ("new", {"places": False, "gemini": False}))
+        self.assertEqual((now["setup"], now["keys"]), ("new", {"places": False, "ai": False}))
         with open(os.path.join(self.home, "gemini-key.txt"), "w", encoding="utf-8") as fh:
             fh.write("not-a-real-key-1234567890")
         common.save_json(settings_mod.path(), dict(SETTINGS, onboarding_complete=False))
         now = ui.state()
-        self.assertEqual((now["setup"], now["keys"]["gemini"], now["tried"]), ("halfway", True, False))
+        self.assertEqual((now["setup"], now["keys"]["ai"], now["tried"]), ("halfway", True, False))
         self.assertNotIn("not-a-real-key", json.dumps(now))
 
     def test_a_typing_mistake_in_the_settings_is_one_plain_sentence(self):

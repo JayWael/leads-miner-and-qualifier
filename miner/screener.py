@@ -1,4 +1,11 @@
-"""The AI screener: Google's free Gemini model sorts each review into one of a few fixed answers.
+"""The AI screener: an AI model sorts each review into one of a few fixed answers.
+
+TWO SCREENERS, ONE ENGINE
+-------------------------
+The user picks one in onboarding (`signals.review_complaints.screener`). `Screener` here asks Google's Gemini, free
+inside a daily limit. `jev.JevScreener` asks Jev, a decision model paid per review (jev.py says what differs). Both
+go through `screen` below, so the side-by-side work, the stops and the saving are written and tested once.
+`make` returns the one the settings name.
 
 WHAT THE AI DOES, AND WHAT IT CAN NEVER DO
 ------------------------------------------
@@ -8,13 +15,13 @@ the review sentence that shows it. It does not write anything that reaches the s
 * **The quote is always the customer's own sentence.** We split each review into numbered sentences ourselves and
   the AI returns a number. The cell gets our copy of that sentence, so the AI cannot invent or change a word. (A
   model asked to quote directly can "quote" words the customer never wrote.)
-* **Only answers from the fixed list count.** The request uses Gemini's structured output with an enum, and
-  anything else is thrown away.
+* **Only answers from the fixed list count.** Gemini's request uses structured output with an enum, Jev can only pick
+  one of the options it is given, and anything else is thrown away.
 * **When the AI cannot be asked, nothing is guessed.** The review cells stay blank ("not checked") and the run
   report says so. A guessed "no complaint" would quietly push a lead down the list; a blank is honest.
 
-WHICH MODEL
------------
+WHICH GEMINI MODEL
+------------------
 Gemini's free tier allows far fewer requests a day on the full Flash model than on Flash-Lite, and sorting short
 reviews into a fixed list of answers is well within Flash-Lite. So Flash-Lite does the daily work and Flash is only
 the stand-in. A
@@ -59,7 +66,7 @@ class ScreenerUnavailable(RuntimeError):
 
 
 class BatchFailed(ScreenerUnavailable):
-    """One batch's own failure (an unreadable answer, a request Gemini refused for its content): the service
+    """One batch's own failure (an unreadable answer, a request the service refused for its content): the service
     itself works, so the other batches are still asked."""
 
 
@@ -118,7 +125,21 @@ def minutes_for(calls, per_minute):
     return calls * max(gap, ANSWER_SECONDS / workers_for(per_minute)) / 60.0
 
 
+def make(s):
+    """The screener the user chose, with its key and its spending limit."""
+    if s["signals"]["review_complaints"].get("screener") == "jev":
+        from . import jev                          # here, because jev.py builds on this file
+        return jev.JevScreener(common.read_key("openrouter"), s["budgets"].get("jev_monthly_usd"))
+    return Screener(common.read_key("gemini"), s["budgets"].get("gemini_daily_calls"),
+                    per_minute=s["budgets"].get("gemini_per_minute"))
+
+
 class Screener:
+    """Gemini. A subclass changes who is asked by replacing `batch` (reviews in one request), `workers` and `ask`."""
+
+    batch = BATCH
+    usd = 0.0                                      # what this run paid; Gemini reports no price with its answers
+
     def __init__(self, key, daily_cap=300, per_minute=None):
         self.key = key
         self.daily_cap = int(daily_cap or 0)
@@ -207,28 +228,39 @@ class Screener:
             raise BatchFailed("Gemini's answer could not be read: %s" % common.redact(last))
         raise ScreenerUnavailable("Gemini did not answer: %s" % common.redact(last))
 
+    def plan(self):
+        """How the report names this screener. Above 15 a minute the key cannot be on the free tier (its limit), so
+        the report must not say "free"."""
+        return "Gemini, %s" % ("paid key" if self.gap < 60.0 / 15 else "free tier")
+
+    def ask(self, chunk, problem, levels):
+        """{id: {"answer", "quote"}} for one batch of [{"id", "text", "sentences"}]. Raises ScreenerUnavailable when
+        the service cannot be used, BatchFailed when only this batch failed."""
+        answers = self._ask(_prompt(problem, levels, chunk), list(levels))
+        by_id = {it["id"]: it for it in chunk}
+        got = {}
+        for a in answers if isinstance(answers, list) else []:
+            it = by_id.get(str(a.get("id"))) if isinstance(a, dict) else None
+            if not it or a.get("answer") not in levels:
+                continue
+            n = a.get("sentence")
+            quote = it["sentences"][n - 1] if isinstance(n, int) and 1 <= n <= len(it["sentences"]) else ""
+            got[it["id"]] = {"answer": a["answer"], "quote": quote}
+        return got
+
     def screen(self, reviews, problem, levels, on_batch=None):
         """reviews: [{"id", "text"}]. Returns {id: {"answer", "quote"}}; a review missing from the result was not
         screened (the AI could not be asked), never "no". on_batch(answers) is called with each batch's answers as
         it comes back, always on the calling thread (the caller saves them: a run stopped halfway keeps them)."""
-        level_names = list(levels)
-        items = [{"id": str(r["id"]), "sentences": sentences(r["text"])} for r in reviews if r.get("text")]
-        chunks = [items[i:i + BATCH] for i in range(0, len(items), BATCH)]
+        items = [{"id": str(r["id"]), "text": r["text"], "sentences": sentences(r["text"])}
+                 for r in reviews if r.get("text")]
+        chunks = [items[i:i + self.batch] for i in range(0, len(items), self.batch)]
         out, failed = {}, []
         self._stop.clear()
 
         def one(chunk):
             try:
-                answers = self._ask(_prompt(problem, levels, chunk), level_names)
-                by_id = {it["id"]: it for it in chunk}
-                got = {}
-                for a in answers if isinstance(answers, list) else []:
-                    it = by_id.get(str(a.get("id"))) if isinstance(a, dict) else None
-                    if not it or a.get("answer") not in level_names:
-                        continue
-                    n = a.get("sentence")
-                    quote = it["sentences"][n - 1] if isinstance(n, int) and 1 <= n <= len(it["sentences"]) else ""
-                    got[it["id"]] = {"answer": a["answer"], "quote": quote}
+                got = self.ask(chunk, problem, levels)
                 if chunk and not got:
                     # Asked to answer for every review, the AI answered none of them: a failed batch (so that a
                     # model gone wrong reaches the stop), not a batch of reviews quietly left "not checked".
@@ -262,7 +294,7 @@ class Screener:
                     failed.append(exc)
                     break                           # the AI is down: the rest would fail the same way
         else:
-            # Side by side (a paid key). The same stops as one at a time: the AI down, or MAX_BAD_BATCHES_IN_A_ROW
+            # Side by side (a paid Gemini key, or Jev). The same stops as one at a time: the AI down, or MAX_BAD_BATCHES_IN_A_ROW
             # batches failing on their own. WHY: without them an outage at 10,000 leads a day sends every batch
             # through every retry (hours of waiting, past the task's time limit). Batches are kept in the order
             # they come back, so each is saved at once.

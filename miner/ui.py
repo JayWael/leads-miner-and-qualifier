@@ -39,7 +39,7 @@ import urllib.request
 import webbrowser
 
 from . import (__version__, calculator, common, costs, daily, db, estimate, geo, output as output_mod, preflight,
-               run as run_mod, schedule, settings as settings_mod, sweep)
+               run as run_mod, schedule, screener, settings as settings_mod, sweep)
 
 FIRST_PORT, PORTS = 8765, 20
 IDLE_SECONDS = 30 * 60
@@ -159,13 +159,16 @@ def _usage(s):
     return {"searches": sum(used.values()), "searches_cap": _search_cap(s),
             "searches_usd": round(sum(costs.places_cost_beyond_free(k, n) for k, n in used.items()), 2),
             "ai": costs.gemini_calls_today(led), "ai_cap": s["budgets"]["gemini_daily_calls"],
+            "screener": s["signals"]["review_complaints"]["screener"],
+            "jev": round(costs.jev_spent(led), 4), "jev_cap": float(s["budgets"].get("jev_monthly_usd") or 0),
             "apify": round(costs.apify_spent(led), 2), "apify_cap": float(s["budgets"].get("apify_monthly_usd") or 0)}
 
 
 def state():
     """Everything the page shows, except the Windows task (slow to ask, so the page asks for it once)."""
     out = {"version": __version__, "folder": common.home(), "job": JOB.state(),
-           "keys": {name: bool(common.read_key(name)) for name in ("places", "gemini")}}
+           "keys": {"places": bool(common.read_key("places")),
+                    "ai": bool(common.read_key("gemini") or common.read_key("openrouter"))}}
     try:
         s = settings_mod.load()
         problems = settings_mod.problems(s) if settings_mod.exists() else []
@@ -182,6 +185,7 @@ def state():
     if not out["job"]["running"] and common.run_going():        # a run this page did not start
         out["job"] = _daily_job() if scheduled["status"] == "running" else {
             "kind": "elsewhere", "running": True, "done": [], "line": "", "seconds": 0, "count": 0, "ok": True}
+    out["keys"]["ai"] = bool(screener.make(s).key)          # now the settings say which of the two it must be
     return dict(out, setup="done", looking_for=[c["label"] for c in s["categories"]],
                 words=s["signals"]["review_complaints"]["keywords"],
                 areas=[a["name"] for a in s["area"]["areas"]], per_run=s["leads"]["per_run"], output=kind,
@@ -272,23 +276,26 @@ def plans():
     done = bool(s and s["onboarding_complete"])
     measured = next((r for r in _records() if r.get("built") and estimate.searches_in(r)), None)
     ratios = estimate.measured_ratios(measured)
-    days = int(round(len(s["schedule"]["days"]) * estimate.WEEKS_PER_MONTH)) if done else 22
+    days = int(round(len(s["schedule"]["days"]) * estimate.WEEKS_PER_MONTH)) if done else 30
     now = int(s["leads"]["per_run"]) if done else 0
+    by_jev = done and s["signals"]["review_complaints"]["screener"] == "jev"     # its limit is money, not calls
     limits = {"google": _search_cap(s), "run": int(s["budgets"]["places_per_run"]),
-              "ai": int(s["budgets"]["gemini_daily_calls"]),
+              "ai": float(s["budgets"].get("jev_monthly_usd") or 0) if by_jev else int(s["budgets"]["gemini_daily_calls"]),
               "apify": float(s["budgets"].get("apify_monthly_usd") or 0)} if done else {}
     out = []
     for n in sorted(set(VOLUMES) | ({now} if now else set())):
         p = calculator.plan(n, days, ratios, s if done else None)
         needs = {"google": p["google_searches_per_month"], "run": p["google_searches_per_day"],
-                 "ai": p["ai_calls_per_day"], "apify": p["apify_total_usd_per_month"]}
+                 "ai": p["ai_usd_per_month"] if by_jev else p["ai_calls_per_day"], "apify": p["apify_total_usd_per_month"]}
         out.append({"leads": n, "needs": needs, "short": [k for k in limits if needs[k] > limits[k]],
                     "usd": {"google": p["google_usd_per_month"], "ai": p["ai_usd_per_month"], "apify": needs["apify"],
-                            "total": p["total_usd_per_month"], "lead": p["usd_per_lead"]},
+                            "total": p["total_usd_per_month"], "lead": p["usd_per_lead"],
+                            "gemini": p["gemini_usd_per_month"], "jev": p["jev_usd_per_month"]},
                     "ai_paid": p["ai_needs_paid_key"], "minutes": sum(p["seconds_by_step"].values()) // 60,
                     "fits_day": p["fits_schedule"]})
     typical = calculator.TYPICAL["searches_per_square"]
     return {"now": now, "days": days, "measured": bool(ratios), "limits": limits, "plans": out,
+            "screener": "jev" if by_jev else "gemini",
             "free": {"google": costs.PRICES["places"]["atmosphere"][0], "ai": calculator.GEMINI_FREE_PER_DAY},
             "per_square": ratios.get("searches_per_square") or typical}
 

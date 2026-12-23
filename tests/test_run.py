@@ -11,7 +11,7 @@ from collections import Counter
 import miner
 from helpers import SETTINGS, FakeScreener, HomeCase, fake_fetch, fixture, places_fixture
 
-from miner import (common, daily, db, estimate, geo, known, leadnorm, output, places, run, screener,
+from miner import (common, daily, db, estimate, geo, jev, known, leadnorm, output, places, run, screener,
                    settings as settings_mod, sweep, website)
 
 
@@ -866,12 +866,17 @@ class ReportText(unittest.TestCase):
         rec = {"date": "2026-12-17", "dry_run": True, "asked": 1, "built": 1, "ai_calls": 1, "preview_file": "p.xlsx",
                "discovery": {}}
         text = run.report_text(rec)
-        self.assertIn("AI screener 1 call (free tier)", text)
+        self.assertIn("AI screener 1 call (Gemini, free tier)", text)
         self.assertIn("RESULT (dry run): 1 lead found and checked", text)
         rec.update(dry_run=False, written=1, output_label="Excel file")
         self.assertIn("RESULT: 1 new lead added to your Excel file.", run.report_text(rec))
-        rec["ai_plan"] = "paid key"                       # a pace above the free tier's limit: never called "free"
-        self.assertIn("AI screener 1 call (paid key)", run.report_text(rec))
+        # A pace above the free tier's limit is never called "free", and Jev's price is said.
+        for plan in (screener.Screener("k", per_minute=16).plan(), jev.JevScreener("k", 1).plan()):
+            rec["ai_plan"] = plan
+            self.assertIn("AI screener 1 call (%s)" % plan, run.report_text(rec))
+        self.assertEqual([screener.Screener("k", per_minute=n).plan() for n in (None, 15, 16)],
+                         ["Gemini, free tier", "Gemini, free tier", "Gemini, paid key"])
+        self.assertEqual(jev.JevScreener("k", 1).plan(), "Jev, under $0.01")
 
 
 class Daily(HomeCase):
@@ -1048,7 +1053,8 @@ class Estimate(HomeCase):
              "google_free_per_month": 1000, "google_budget_per_month": 950, "fits_budget": True,
              "google_cost_beyond_free_usd": 0, "apify_usd_per_month": 2.0, "apify_cap_usd": 1.0,
              "apify_free_credit_usd": 5.0, "apify_hiring_usd_per_month": 0, "apify_hiring_is_cap": False,
-             "hiring_every_days": 7, "ai_calls_per_day": 5, "squares_open_left": None, "searches_per_square": None}
+             "hiring_every_days": 7, "ai_calls_per_day": 5, "ai_screener": "gemini", "gemini_paid": False,
+             "squares_open_left": None, "searches_per_square": None}
         self.assertIn("around day 15 of the month", estimate.text(e))
         e["apify_cap_usd"] = 2.0
         self.assertNotIn("Your cap is lower", estimate.text(e))

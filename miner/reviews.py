@@ -25,7 +25,8 @@ The cell shows how many reviews were screened as `count_levels` (default: "clear
 
 ONE ANSWER PER REVIEW
 ---------------------
-Every answer is kept in the database (db.py, table `screened`), keyed by the review's text, the problem and the user's answers. The model
+Every answer is kept in the database (db.py, table `screened`), keyed by the review's text, the problem, the user's
+answers and, with Jev, its version. The model
 is not fully repeatable even at temperature 0: a borderline review can count in a dry run and not in the real run an
 hour later, and asking again spends the free daily AI allowance again. The first answer
 now sticks until the user changes the problem or the answers (that changes the key). Answers older than
@@ -45,7 +46,7 @@ import time
 import unicodedata
 
 from . import apify as apify_mod
-from . import common, db, screener
+from . import common, db, jev, screener
 
 
 SCREEN_CACHE_DAYS = 180
@@ -55,8 +56,12 @@ def screen_key(text, cfg):
     """The same review, problem and answers always give the same key. The review goes in as the sentences the AI
     picks its quote from, so when the way reviews are cut into sentences changes, the review is screened again
     rather than keeping a quote cut the old way."""
-    raw = json.dumps([cfg.get("problem"), cfg.get("levels"), screener.sentences(text)], sort_keys=True,
-                     ensure_ascii=False)
+    parts = [cfg.get("problem"), cfg.get("levels"), screener.sentences(text)]
+    if cfg.get("screener") == "jev":
+        # Another screener, another answer: switching asks again. Gemini's key stays as it always was, so nobody's
+        # saved answers are lost by an update.
+        parts.append(jev.MODEL)
+    raw = json.dumps(parts, sort_keys=True, ensure_ascii=False)
     return hashlib.sha1(raw.encode("utf-8"), usedforsecurity=False).hexdigest()[:24]
 
 

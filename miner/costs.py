@@ -11,6 +11,8 @@ is code that counts every request and stops at a budget by itself. A promise in 
 * **Apify**: every actor run's real cost (Apify reports it on the run) is added to the month's spend. A run is
   only started when the month's spend plus the run's charge cap fits inside the user's monthly cap.
 * **Gemini**: calls per day per model, so the free daily limit is visible and the estimate is measured.
+* **Jev** (the paid AI screener, when the user chose it): the price each answer names is added to the month's spend.
+  No request is sent that could go past the user's monthly budget (jev.py).
 
 PRICES
 ------
@@ -23,7 +25,8 @@ from . import common
 
 PRICES = {
     "_source": ("Google Maps Platform pricing, developers.google.com/maps/billing-and-pricing/pricing (read "
-                "2026-12-18); Gemini API pricing, ai.google.dev/gemini-api/docs/pricing (read 2026-12-18)"),
+                "2026-12-18); Gemini API pricing, ai.google.dev/gemini-api/docs/pricing (read 2026-12-18); "
+                "Jev, openrouter.ai/typesafe (read 2026-12-23)"),
     "places": {
         # SKU: (free requests a month, US$ per 1,000 requests after that, first price tier)
         "ids": (None, 0.0),           # Text Search Essentials (IDs Only): unlimited free
@@ -34,6 +37,11 @@ PRICES = {
     "apify_free_monthly_usd": 5.0,    # Apify's free plan credit (apify.com/pricing)
     # Gemini Flash-Lite with billing on, US$ per million tokens (input, output). Only used past the free daily limit.
     "gemini_paid_per_million": (0.30, 2.50),
+    # Jev through OpenRouter, US$ per million input tokens; its answers are free. 0.021 until 31 December 2026: the
+    # price after that is used, so the calculator does not promise less than it costs.
+    "jev_per_million": 0.042,
+    # What OpenRouter adds when credit is bought by card: a share, and at least this many dollars.
+    "openrouter_fee": (0.055, 0.80),
 }
 
 # Google charges less per request as the month's count grows: (last request of the band, US$ per 1,000 in it). The
@@ -209,6 +217,30 @@ def add_apify(usd):
 def apify_room(budgets):
     """Dollars the user still allows Apify to spend this month."""
     return round(max(0.0, float(budgets.get("apify_monthly_usd") or 0.0) - apify_spent()), 4)
+
+
+# --- Jev -------------------------------------------------------------------------------------------------
+
+def _jev_month(ledger):
+    return (ledger.get("jev") or {}).get(month()) or {}         # records from before version 0.4.0 have no "jev"
+
+
+def jev_spent(ledger=None):
+    """Dollars this month. One review costs about a thousandth of a cent, so nothing is rounded to cents here."""
+    return float(_jev_month(ledger or load()).get("usd") or 0.0)
+
+
+def jev_calls(ledger=None):
+    return int(_jev_month(ledger or load()).get("calls") or 0)
+
+
+def add_jev(usd):
+    this_month = month()
+
+    def add(ledger):
+        m = ledger.setdefault("jev", {}).setdefault(this_month, {"usd": 0.0, "calls": 0})
+        m["usd"], m["calls"] = round(float(m["usd"]) + float(usd), 9), int(m["calls"]) + 1
+    _change(add)
 
 
 # --- Gemini ----------------------------------------------------------------------------------------------

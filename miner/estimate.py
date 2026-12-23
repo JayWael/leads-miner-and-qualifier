@@ -11,7 +11,7 @@ areas and categories, and this file scales THAT run's recorded numbers:
   title every `every_days`, whatever the number of leads, so it is scaled by searches a month instead. Scaling it
   per lead would overstate it several times over; and when the dry run's job search failed, its cost would be
   missing. Unmeasured, the estimate uses the most it can charge, and says so.
-* AI screener calls per lead,
+* reviews the AI screened per lead,
 * the map squares still open in the user's areas, to say roughly how long the areas last.
 
 WHICH RUN IT MEASURES
@@ -27,7 +27,7 @@ import glob
 import json
 import os
 
-from . import apify, common, costs, settings as settings_mod, sweep
+from . import apify, calculator, common, costs, settings as settings_mod, sweep
 
 WEEKS_PER_MONTH = 4.33
 
@@ -103,7 +103,10 @@ def estimate(rec, s, jobs_rec=None):
         hiring_month = hiring_usd * min(runs_per_month, 30.4 / every)
     apify_leads_month = per_lead_usd / leads * leads_month
     apify_month = apify_leads_month + hiring_month
-    ai_day = float(rec.get("ai_calls") or 0) / leads * per_run
+    # Reviews, not calls: a dry run repeated on the same places asks the AI nothing, but its record still says how many
+    # reviews there were; and the user may have changed the screener since.
+    reviews_day = float((rec.get("review_signal") or {}).get("reviews_screened") or 0) / leads * per_run
+    ai = calculator.screening(reviews_day, runs_per_month)
     open_sq = (rec.get("discovery") or {}).get("squares_open_left")
     squares = (rec.get("discovery") or {}).get("squares_searched") or 0
     return {
@@ -125,7 +128,10 @@ def estimate(rec, s, jobs_rec=None):
         "hiring_every_days": every,
         "apify_cap_usd": float(s["budgets"].get("apify_monthly_usd") or 0),
         "apify_free_credit_usd": costs.PRICES["apify_free_monthly_usd"],
-        "ai_calls_per_day": int(round(ai_day)) + 1,
+        "ai_screener": s["signals"]["review_complaints"]["screener"],
+        "ai_reviews_per_day": max(1, int(round(reviews_day))), "ai_calls_per_day": max(1, ai["gemini_calls"]),
+        "gemini_paid": ai["gemini_paid"], "gemini_usd_per_month": ai["gemini_usd"], "jev_usd_per_month": ai["jev_usd"],
+        "jev_cap_usd": float(s["budgets"].get("jev_monthly_usd") or 0),
         "searches_per_run_budget": int(s["budgets"].get("places_per_run") or 0),
         "squares_open_left": open_sq,
         "searches_per_square": round(sum(req.values()) / float(squares), 1) if squares else None,
@@ -171,7 +177,19 @@ def text(e):
     note = costs.cloud_limit_note(e.get("searches_per_run_budget") or 0)
     if note:
         lines.append(note)
-    lines.append("AI screener (Gemini, free): about %s a day." % common.count(e["ai_calls_per_day"], "call"))
+    if e["ai_screener"] == "jev":
+        lines.append("AI screener (Jev): about %s a day, %s a month. Your budget: $%.2f." % (
+            common.count(e["ai_reviews_per_day"], "review"), calculator.dollars(e["jev_usd_per_month"]),
+            e["jev_cap_usd"]))
+        if e["jev_cap_usd"] < e["jev_usd_per_month"]:
+            lines.append("  Your budget is lower: when it is used up, the review cells stay blank (not checked) until "
+                         "the next month.")
+    elif e["gemini_paid"]:
+        lines.append("AI screener (Gemini): about %s a day, more than the free %d. With billing turned on for the "
+                     "key: about $%.2f a month." % (common.count(e["ai_calls_per_day"], "call"),
+                                                    calculator.GEMINI_FREE_PER_DAY, e["gemini_usd_per_month"]))
+    else:
+        lines.append("AI screener (Gemini, free): about %s a day." % common.count(e["ai_calls_per_day"], "call"))
     if e["squares_open_left"] is not None and e["searches_per_square"]:
         lines.append("Map squares still unsearched in your areas: %s (about %d more searches at today's rate; "
                      "dense centres split into more squares)." % (
@@ -192,7 +210,7 @@ def measured_ratios(rec):
     return {"leads_per_search": round(leads / float(searches_in(rec)), 2),
             "searches_per_square": (round(sum((disc.get("requests_this_run") or {}).values()) / float(squares), 2)
                                     if squares else 0),
-            "ai_calls_per_lead": round(float(rec.get("ai_calls") or 0) / leads, 3),
+            "reviews_per_lead": round(float((rec.get("review_signal") or {}).get("reviews_screened") or 0) / leads, 3),
             "google_ads_usd_per_lead": by_actor.get(apify.GOOGLE_ADS_ACTOR, 0) / leads,
             "facebook_ads_usd_per_lead": by_actor.get(apify.FACEBOOK_ADS_ACTOR, 0) / leads}
 
@@ -200,7 +218,7 @@ def measured_ratios(rec):
 def main_volume(leads_per_day, days, table, as_json):
     """The calculator (calculator.py): with the user's settings and measured ratios when they exist. Writes
     nothing: before onboarding there is no data folder, and asking a price must not make one."""
-    from . import calculator, db
+    from . import db
     s = None
     if os.path.exists(os.path.join(common.home(), "settings.json")):
         try:
@@ -211,7 +229,7 @@ def main_volume(leads_per_day, days, table, as_json):
     _, rec = latest_record() if os.path.isdir(os.path.join(data, "runs")) else (None, None)
     ratios = measured_ratios(rec)
     if not days:
-        days = int(round(len(s["schedule"]["days"]) * WEEKS_PER_MONTH)) if s else 22
+        days = int(round(len(s["schedule"]["days"]) * WEEKS_PER_MONTH)) if s else 30
     if table:
         print(calculator.table(ratios, s, days_per_month=days))
         return 0

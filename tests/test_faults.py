@@ -46,7 +46,7 @@ import openpyxl
 
 from helpers import HomeCase, SETTINGS, TODAY, places_fixture
 
-from miner import (apify, common, costs, db, leadnorm, onboard, output, places, run, screener, signals, sweep,
+from miner import (apify, common, costs, db, jev, leadnorm, onboard, output, places, run, screener, signals, sweep,
                    website)
 
 # Ways a call can fail. "cut" = the answer stops halfway (Wi-Fi dropped); "busy_cut" = an error answer that is
@@ -60,6 +60,7 @@ SHEET_URL = "https://script.google.com/macros/s/fake/exec"
 # What a field can hold instead of what we expect. The last three are numbers JSON can carry and code rarely expects.
 ODD = ({"a": 1}, [1, "x"], 7, True, None, "", "x", float("nan"), float("inf"), -10 ** 400)
 
+JEV_COST = 0.00002
 LEVELS_LINE = re.compile(r"^- (\w+): ", re.M)
 REVIEW_BLOCK = re.compile(r"^Review id (\S+):\n((?:  \[\d+\] .*\n?)+)", re.M)
 
@@ -151,8 +152,8 @@ class FakeNet:
     def __init__(self, plan=None):
         self.plan = plan
         self.service = plan[0] if plan else None              # what the plan was about, also after it is taken away
-        self.calls = {"places": 0, "gemini": 0, "site": 0, "apify": 0, "sheet": 0}
-        self.billed = {"places": 0, "gemini": 0, "apify": 0, "sheet": 0, "apify_usd": 0.0}    # what would be billed
+        self.calls = {"places": 0, "gemini": 0, "jev": 0, "site": 0, "apify": 0, "sheet": 0}
+        self.billed = {"places": 0, "gemini": 0, "jev": 0, "apify": 0, "sheet": 0, "apify_usd": 0.0}    # what would be billed
         self.lock = threading.Lock()                          # the site readers call side by side
         self.offline_calls = 0
         self.sheet_rows, self.sheet_batches = [], {}
@@ -218,6 +219,15 @@ class FakeNet:
             answers.append({"id": rid, "answer": levels[0] if hit else levels[-1], "sentence": hit[0] if hit else 0})
             texts.append(tuple(s.strip() for _, s in sents))
         return {"candidates": [{"content": {"parts": [{"text": json.dumps(answers)}]}}]}, texts
+
+    def jev_answer(self, body):
+        """The same answers as gemini_answer, in Jev's shape: one review, and the options' keys."""
+        levels, options = list(body["questions"]["answer"]["criteria"]), (
+            body["questions"].get("sentence") or {"criteria": {"1": body["state"].replace("Review: ", "", 1)}})["criteria"]
+        hit = [i for i, s in options.items() if "mouse" in s.lower()]
+        return {"answers": {"answer": {"type": "choice", "choice": levels[0] if hit else levels[-1]},
+                            "sentence": {"type": "choice", "choice": hit[0] if hit else "1"}},
+                "usage": {"input_tokens": 500, "cost": JEV_COST}}, tuple(s.strip() for s in options.values())
 
     def apify(self, url, body, mode):
         """Apify's account, run and result endpoints. A paid run is billed once it has started, whatever answer
@@ -362,6 +372,13 @@ class FakeNet:
             if mode is None:
                 self.answered.update(texts)
             return resp
+        if "openrouter.ai" in url:
+            mode = self.fault_for("jev")
+            payload, text = self.jev_answer(body)
+            resp = self.raise_or_answer("jev", url, mode, payload, {"answers": {"answer": {"choice": "maybe"}}})
+            if mode is None:
+                self.answered.add(text)
+            return resp
         if "api.apify.com" in url:
             mode = self.fault_for("apify")
             if mode == "running_gone" and ("/acts/" not in url or self.runs):
@@ -410,11 +427,13 @@ class Faults(HomeCase):
     named_area = False                                        # "Manchester, UK" instead of a circle on the map
     paid_checks = False                                       # ads and hiring on
     kind = "csv"
+    screener, jev_budget = "gemini", 1.0
 
     def setUp(self):
         super().setUp()
         self.write_key("places")
         self.write_key("gemini")
+        self.write_key("openrouter")
         self.patch(time, "sleep", lambda s: None)             # retry waits and pacing take no time here
         self.patch(website, "mx_status", lambda domain, cache=None: "ok")
         # The private-address check looks each site's name up before reading it: every fake site is "public".
@@ -431,12 +450,13 @@ class Faults(HomeCase):
         if self.paid_checks:
             raw["signals"].update(ads={"on": True, "google": True, "facebook": True},
                                   hiring={"on": True, "job_titles": ["cook", "chef"], "location": "Manchester"})
+        raw["signals"]["review_complaints"]["screener"] = self.screener
         raw["output"] = {"kind": self.kind}
         raw["leads"]["per_run"] = self.COUNT
         raw["speed"] = {"website_workers": workers}
         raw["budgets"] = {"places_monthly": {"atmosphere": 30, "enterprise": 0, "pro": 50},
                           "gemini_daily_calls": 40, "gemini_per_minute": 15 if workers == 1 else 120,
-                          "apify_monthly_usd": 3.0}
+                          "apify_monthly_usd": 3.0, "jev_monthly_usd": self.jev_budget}
         return raw
 
     def connect(self, plan):
@@ -462,6 +482,9 @@ class Faults(HomeCase):
             limit = {"places": sweep.MAX_FAILURES_IN_A_ROW * 3,                      # squares x http_json's tries
                      "apify": 1 + 3 * len(SETTINGS["signals"]["review_complaints"]["keywords"]) * 3,
                      "gemini": len(screener.MODELS) * len(screener.RETRY_WAITS) * workers,
+                     # Two tries for an unreadable answer; the last ones may have started before the stop was seen.
+                     "jev": max(len(jev.RETRY_WAITS) * jev.WORKERS,
+                                2 * (screener.MAX_BAD_BATCHES_IN_A_ROW + 2 * jev.WORKERS)),
                      "sheet": 3, "pc": 0, "site": len(net.pages) * 4}[plan[0]]        # https, then http; twice
             self.assertLessEqual(net.calls.get(plan[0], 0), limit, "%s: a dead service was called %d times"
                                  % (where, net.calls.get(plan[0], 0)))
@@ -483,6 +506,9 @@ class Faults(HomeCase):
         self.assertGreaterEqual(used, net.billed["places"], "%s: a billed Google answer is not counted" % where)
         self.assertGreaterEqual(costs.gemini_calls_today(), net.billed["gemini"],
                                 "%s: a billed AI answer is not counted" % where)
+        self.assertGreaterEqual(costs.jev_spent() + 1e-9, net.billed["jev"] * JEV_COST,
+                                "%s: a billed Jev answer is not counted" % where)
+        self.assertLessEqual(costs.jev_spent(), raw["budgets"]["jev_monthly_usd"], where)
         self.assertGreaterEqual(costs.apify_spent() + 1e-9, net.billed["apify_usd"],
                                 "%s: a paid Apify run is not counted" % where)
         self.assertLessEqual(costs.apify_spent(), raw["budgets"]["apify_monthly_usd"] + 1e-9, where)
@@ -513,7 +539,8 @@ class Faults(HomeCase):
         self.assertLessEqual(rec["written"], len(rows), where)
         self.reported["google"] += sum(((rec.get("discovery") or {}).get("requests_this_run") or {}).values())
         self.reported["ai"] += rec.get("ai_calls") or 0
-        self.assertEqual((self.reported["google"], self.reported["ai"]), (used, costs.gemini_calls_today()),
+        self.assertEqual((self.reported["google"], self.reported["ai"]),
+                         (used, costs.gemini_calls_today() + costs.jev_calls()),
                          "%s: the reports count other searches or AI calls than the record" % where)
         # Promise 8. Every fake site shows an email, so a row with a website and no email missed something.
         for row in rows:
@@ -558,6 +585,7 @@ class Faults(HomeCase):
                         self.reset_home()
                         self.write_key("places")
                         self.write_key("gemini")
+                        self.write_key("openrouter")
                         self.write_key("apify")
                         self.one_case((service, mode, first, every), workers)
 
@@ -566,6 +594,16 @@ class Faults(HomeCase):
 
     def test_the_ai_failing_every_way(self):
         self.run_cases("gemini", SERVICE_FAULTS, [(0, False), (1, False), (0, True), (1, True)])
+
+    def test_the_second_screener_failing_every_way(self):
+        self.screener = "jev"
+        self.run_cases("jev", SERVICE_FAULTS, [(0, False), (1, False), (0, True), (1, True)])
+
+    def test_the_second_screener_with_a_budget_for_a_few_reviews(self):
+        self.screener, self.jev_budget = "jev", 0.0001
+        first, again = self.one_case(None, 1)
+        self.assertGreater(self.net.billed["jev"], 0)
+        self.assertIn("Jev budget", first["report"] + again["report"])
 
     def test_websites_failing_every_way(self):
         self.run_cases("site", SITE_FAULTS, [(0, False), (1, True)])

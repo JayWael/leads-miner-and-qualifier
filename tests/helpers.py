@@ -1,8 +1,8 @@
 """Shared test helpers: a throw-away home folder, a made-up user's settings, and fakes for every outside service.
 
 Every test runs with LEADMINER_HOME pointing at a new temporary folder, so no test can read a real key or touch a
-real user's data, and no test makes a network call: the fakes below stand in for Google, Gemini, Apify and the
-websites. The made-up user is a pest-control company in Manchester looking for restaurants whose reviews mention
+real user's data, and no test makes a network call: the fakes below stand in for Google, Gemini, Jev, Apify and
+the websites. The made-up user is a pest-control company in Manchester looking for restaurants whose reviews mention
 pests.
 """
 import copy
@@ -193,10 +193,15 @@ class FakeScreener:
     """Answers by looking for words in the review: 'mouse'/'cockroach' = clear, 'bug' = hint, else no.
     The quote is sentence 2 when there is one, mimicking an AI that points at a sentence number."""
 
+    key, usd = "a-key", 0.0
+
     def __init__(self, fail=False):
         self.calls = 0
         self.fail = fail
         self.seen = []
+
+    def plan(self):
+        return "Gemini, free tier"
 
     def screen(self, reviews, problem, levels, on_batch=None):
         from miner import screener

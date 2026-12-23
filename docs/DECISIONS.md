@@ -19,6 +19,8 @@ stranger could undo by mistake, add it.
 | **It runs on the user's own PC with the user's own keys.** | No server means no monthly cost, no one else holding their list, and nothing for the author to keep running or to leak. |
 | **Setup is a conversation with Claude Code, not a form.** | The questions depend on the answers, and each answer is tested against Google before the next one. A form cannot do that, and a wrong area or category is only seen when real businesses come back. |
 | **The daily run has no AI agent in it.** | It makes no decision that needs one. An agent adds cost, and it improvises when something looks odd. The only AI is the review screener, which picks from a fixed list. |
+| **Two AI screeners, and the user picks one: Gemini or Jev.** | Gemini is free, so nobody has to pay to start: it is the default. Jev costs cents a month, has no daily limit, and is several times cheaper than Gemini once Gemini's free requests run out. Both do one job behind one function (`screener.make`), so the rest of the miner does not know which one it is. A third one needs a better reason than "it is new". |
+| **It runs every day of the week unless the user wants fewer.** | Nothing in the work depends on a weekday. New setups start with all seven. |
 | **Windows only, for now.** | Only the scheduler, the double-click file and the Notepad steps are Windows-specific (ROADMAP, "Later"). |
 | **Every new business that passes the free filters is written, even one with no sign at all.** | It is still a lead with a phone, and holding it back would surprise the user. The likeliest come first. "Only leads with a reason" is a roadmap idea, and it would be a setting. This is also why no text may promise a reason for *every* lead. |
 
@@ -35,6 +37,9 @@ stranger could undo by mistake, add it.
   kind of request elsewhere would start paying because of the miner.
 - **The page shows that a limit is too small and does not offer to raise it.** Raising it can cost money, and rule 3 in
   `CLAUDE.md` says a person must hear the cost and say yes first. So the page gives the sentence to say to Claude Code.
+- **Jev's budget starts at 0, and the miner refuses to start with Jev chosen and 0 there.** The user has to name the most
+  it may cost, like for Apify. Before each request the most it can cost is held back, because eight requests go out
+  side by side and would otherwise all pass the check at the same moment (`jev.py`).
 - **A paid run that may have started is counted at the most it can cost.** Counting it at zero would let the cap through
   twice.
 
@@ -77,6 +82,7 @@ stranger could undo by mistake, add it.
 | A fixed list of directory sites | No list holds every country's portals | The list, plus: a site that 3 unrelated businesses share is a portal |
 | Dropping a website when its text has gambling words | A dentist's "book your slot" page matches | Three hits, of at least two different words, on a page not proven to be theirs |
 | Trying http when https was refused | An internet provider's notice page can answer in the site's place | A refusal is believed |
+| Several reviews in one request to Jev | It reads one text at a time | One review a request, 8 requests side by side, two questions in each |
 | Asking the AI to quote the review | A model can "quote" words nobody wrote | It returns a sentence number; the quote is our copy |
 | One list per search, with flags, for `--resume` | A run typed by hand and the daily run took over each other's list | One record a day, owned by the last run started (rule 16) |
 | Catching each kind of network error where it happened | The next kind always escaped somewhere else | One error type at each boundary (rule 12) |
@@ -98,6 +104,7 @@ stranger could undo by mistake, add it.
 | A command in `__main__.py` | README, "Commands" | `test_repo.py` |
 | A price in `costs.py`, or a typical number in `calculator.py` | The README's cost table | `test_repo.py` |
 | The batch size of the paid checks, the task's 12 hours, Google Cloud's daily 150 | The calculator's copy, and the onboarding page that names 150 | `test_repo.py` |
+| `jev.MODEL`, `screener.MODELS`, or the wording of a question to either | Measure both screeners again on reviews that were read and sorted first; the maker of Jev says answers can shift between versions | **None. Remember it.** |
 | The database's tables | A step in `db.py` that upgrades an older file (`user_version`) | `test_db.py` |
 | `Code.gs` | Its `VERSION`, so `check` tells users to update the copy in their sheet | **None. Remember it.** |
 | The version in `miner/__init__.py` | The newest entry in `CHANGELOG.md` | `tools/audit.py` |
@@ -146,6 +153,7 @@ Safe to change = nothing else depends on it, and the comment beside it says what
 | Squares of 0.1° down to 0.0025° | About 11 km keeps a quiet area cheap; 280 m empties a city street by street | No: squares are stored by position, so a new size starts every area again |
 | A square is searched again after 120 days | New businesses open slowly; one more search a square | Yes |
 | 8 reviews in one AI call, 4.5 seconds apart | Google's free limits a minute and a day | Only with the free limits in hand |
+| 8 requests to Jev at once | Each takes well under a second; its limit is far higher | Yes |
 | A batch is refused above 1 faulty row in 5, and never for one row | One odd row is normal; many mean that something upstream broke | With care |
 | 50 readable words before "the site lacks..." is believed | Real homepages had 628 to 1,685; an empty one is drawn by the browser | Yes |
 | An address over 150 characters is flagged | 1,205 real places: every real address was at most 100 | Yes |
@@ -154,6 +162,26 @@ Safe to change = nothing else depends on it, and the comment beside it says what
 | 25,000 rows in one Excel file | Adding rows means writing the whole file again: 27 seconds at 20,000 rows | Yes |
 | 200 leads kept in a run's record | More than a day of calls, and quick to load | Yes |
 | 900 squares drawn on one map | Smaller ones cannot be seen | Yes |
+
+**How well the screening works, measured 23 December 2026.** Claude read and sorted every review, one by one,
+before either screener saw it. "Right" means that the screener agreed with that on whether the review counts. "Clear-cut" leaves
+out the reviews that Claude had marked as debatable.
+
+| Reviews | Answers offered | Gemini Flash-Lite | Jev 1.16 |
+|---|---|---|---|
+| 207 in 8 languages, 17 trades and problems | The default three | 188 right (91%); of the 162 clear-cut ones 158 (98%). It counted 18 that should not count and missed 1 | 197 right (95%); of the clear-cut ones 161 (99%). It counted 9 that should not count and missed 1 |
+| 141 in English, long ones, one problem | The default three | 117 right (83%), missed 19 | 119 right (84%), missed 20 |
+| The same 141 | Six, naming what is close to the problem but not it | 131 right (93%), missed 6 | 130 right (92%), missed 9 |
+
+- **The answers written in onboarding matter more than which AI is asked**, and that is why stage 4 asks for near misses.
+  Two other wordings of the default three, and a general "something close to it" as a fourth, did not help.
+- **Jev 1.13** (an older version at the same price) got 185, 122 and 127 right on the three rows: 1.16 is the better one.
+  Three other wordings of the question to Jev moved the result by 1 to 4 reviews, about as much as asking it the same thing
+  again does (2 to 5 answers change).
+- **Quotes:** where both counted a review, 85 of 98 times they picked the same sentence.
+- **Cost for each review:** Gemini 223 tokens in and 31 out, $0.00014 on a paid key. Jev 982 tokens, $0.00004.
+- **Time:** Jev 0.6 seconds a request and it answered all of about 3,000. Gemini 2.7 seconds for 8 reviews, and its free
+  service stopped answering for several minutes twice that afternoon.
 
 ## 7. How to change it without going in circles
 

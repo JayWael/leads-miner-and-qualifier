@@ -11,7 +11,7 @@ python -m miner run
   output.py     open the Google Sheet (Apps Script), Excel file or CSV -> known.py: the "already known" gate
   sweep.py      map squares -> places.py (Google Text Search)          -> filters.py (free rules)
   website.py    each candidate's own site: email, Facebook, checks
-  reviews.py    free keyword/star filter -> screener.py (Gemini)       (optional apify.py keyword search)
+  reviews.py    free keyword/star filter -> screener.py (Gemini) or jev.py (optional apify.py keyword search)
   signals.py    hours, rating, website cell, ads + hiring (apify.py)
   validate.py   hold back faulty rows; refuse the batch above 1 in 5
   output.py     append + read back                                     -> known.py ledger, data/runs/<record>.json
@@ -19,13 +19,13 @@ python -m miner run
 
 Everything the miner remembers (places, map squares, the ledger, the screener's answers) is in one SQLite file,
 `data/miner.db`, behind `db.py`. Website reading and AI screening run in thread pools (`speed.website_workers`,
-`budgets.gemini_per_minute`); only the main thread touches the database.
+`budgets.gemini_per_minute`, `jev.WORKERS`); only the main thread touches the database.
 
 `daily.py` wraps `run.py` for the Windows task (`schedule.py`): one run a day, resume after a passing failure, one
 email. `preflight.py` (`check`), `selftest.py`, `estimate.py`, `onboard.py` (`try-area`, `try-category`) and
 `sheet_setup.py` serve onboarding. `calculator.py` answers "what would N leads a day cost and take?" for any volume
 up to 10,000 (`estimate --leads-per-day`), from measured ratios when there are runs and typical ones before.
-`costs.py` is the one ledger of every Google request, Apify dollar and Gemini
+`costs.py` is the one ledger of every Google request, Apify and Jev dollar and Gemini
 call. `common.py` holds keys, JSON files and HTTP. `geo.py` turns the user's areas into shapes: a place outside
 them never becomes a lead, and a map square that does not touch them is never searched. `leadnorm.py` holds the
 sheet's columns and puts names, phones, streets and web addresses into one form, so the same business found twice
@@ -53,11 +53,11 @@ spending anything. `tools/make_template.py` builds the Excel template.
 | File | What | Written by |
 |---|---|---|
 | `settings.json` | The user's answers. | Onboarding (Claude). |
-| `google-places-key.txt`, `gemini-key.txt`, `apify-key.txt` | One key per file, first line. | The user, in Notepad. |
+| `google-places-key.txt`, `gemini-key.txt`, `openrouter-key.txt`, `apify-key.txt` | One key per file, first line. | The user, in Notepad. |
 | `sheet.json` | The web app address and its token. | `sheet_setup.py`. |
 | `apps-script/Code.local.gs` | The sheet script with the token filled in. | `sheet_setup.py`. |
 | `data/miner.db` | One SQLite file: every place ever found, each area's outline and map squares, each business's outcome (routed, rejected, built), the AI screener's answers (kept 180 days, so a review is screened once and keeps its answer), and the identities read from each Excel file. `db.py` lists the tables. | `sweep.py`, `known.py`, `reviews.py`, `output.py` through `db.py`. |
-| `data/costs.json` | Google requests per month and price type, Apify dollars per month, Gemini calls per day, all by Google's billing clock (US Pacific time). `data/costs.lock` guards each change. | `costs.py`. |
+| `data/costs.json` | Google requests per month and price type, Apify and Jev dollars per month, Gemini calls per day, all by Google's billing clock (US Pacific time). `data/costs.lock` guards each change. | `costs.py`. |
 | `data/run.lock` | Held by the operating system while a run goes on, so a second run (a `run` typed during the daily run) stops at once. Freed when the process ends, crash or not. | `common.run_lock`. |
 | `data/runs/` | One record per run (every number in the report comes from it, and its first 200 leads for the page) and dry-run previews. | `run.py`. |
 | `data/resume/` | The day's last real run: its number of leads, who started it (a person or the daily task) and the places it found, so `run --resume` goes on with it and searches nothing again. | `run.py`. |
@@ -204,16 +204,16 @@ day comes to roughly 25 to 50 GB a year in `data/miner.db`.
 
 `.venv\Scripts\python.exe tests\run_all.py` runs everything offline, in parts side by side, in about a minute.
 Each test gets its own
-temporary home folder (`LEADMINER_HOME`) and fakes for Google, Gemini, Apify and websites (`tests/helpers.py`).
+temporary home folder (`LEADMINER_HOME`) and fakes for Google, Gemini, Jev, Apify and websites (`tests/helpers.py`).
 `helpers.py` also refuses every name lookup and connection except the PC's own, so a code path a fake misses fails
 like a dead network instead of reaching the internet, and `run_all.py` fails the whole run if any test tried.
 
 **The fault test** (`tests/test_faults.py`) is the safety net for design rules 12-15. Its fake stands where urllib
 meets the internet, so the miner's own request, retry, parsing and error code runs unchanged. It breaks Google,
-Gemini, Apify, the Google Sheet, the websites and this PC's own connection in every way listed at its top (timed
+Gemini, Jev, Apify, the Google Sheet, the websites and this PC's own connection in every way listed at its top (timed
 out, reset, cut off halfway, busy, refused, over quota, empty, not JSON, the wrong shape, nonsense inside, an error
 nobody listed), at the first call, a later call and every call from one point on, with one worker and with several:
-about 1,600 whole runs. Each run, and the clean retry after it, must keep eight promises: no crash; every billed
+about 1,800 whole runs. Each run, and the clean retry after it, must keep eight promises: no crash; every billed
 answer counted and no cap passed; no business written twice; blank, never 0, for a review the AI did not answer;
 "finished" only when finished; the report matching the file and the spending record; a dead service given up on
 quickly; a row that says only what was found out. It also puts something odd in every field of every service's

@@ -50,7 +50,12 @@ def _status():
         "%d %s (your limit %s)" % (costs.places_used(k, led), label, caps.get(k, 0)) for k, label in names))
     print("Apify this month: $%.2f of your $%.2f cap" % (costs.apify_spent(led), float(
         s["budgets"].get("apify_monthly_usd") or 0)))
-    print("AI screener calls today: %d (cap %s)" % (costs.gemini_calls_today(led), s["budgets"]["gemini_daily_calls"]))
+    if s["signals"]["review_complaints"]["screener"] == "jev":
+        print("AI screener (Jev) this month: $%.4f for %s (your budget $%.2f)" % (
+            costs.jev_spent(led), common.count(costs.jev_calls(led), "review"), float(s["budgets"]["jev_monthly_usd"])))
+    else:
+        print("AI screener (Gemini) calls today: %d (cap %s)" % (costs.gemini_calls_today(led),
+                                                                 s["budgets"]["gemini_daily_calls"]))
     from . import daily
     try:
         rec = common.load_json(daily.record_path(), None)
@@ -89,7 +94,7 @@ def parser():
     ss = sub.add_parser("sheet-setup", help="connect your Google Sheet")
     ss.add_argument("--url", help="the web app address (step 2)")
     ss.add_argument("--no-open", action="store_true", help="do not open Notepad")
-    k = sub.add_parser("key", help="open a key file in Notepad (places, gemini or apify)")
+    k = sub.add_parser("key", help="open a key file in Notepad (places, gemini, openrouter or apify)")
     k.add_argument("name")
     ta = sub.add_parser("try-area", help="see how Google understands an area name")
     ta.add_argument("name")

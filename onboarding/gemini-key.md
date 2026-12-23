@@ -1,5 +1,7 @@
 # Making your free Gemini key (the review screener)
 
+Only if you chose Gemini to screen the reviews. For Jev, use [openrouter-key.md](openrouter-key.md) instead.
+
 About 3 minutes. No card needed.
 
 **One rule matters: the key must live in a Google project with no billing.** A key in a project that has a billing

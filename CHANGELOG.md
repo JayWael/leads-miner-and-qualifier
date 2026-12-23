@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (2026-12-23)
+
+- **Choose the AI that screens your reviews.** Gemini stays the default and free. New: Jev, TypeSafe's decision model,
+  through OpenRouter. It is paid, about $0.04 per 1,000 reviews, with a monthly limit you set (`budgets.jev_monthly_usd`)
+  and no daily one. To switch, tell Claude Code "use Jev for the reviews": it helps you make the key and asks for the
+  limit. The calculator and the estimate show what both would cost.
+- **Every day of the week.** New setups run seven days a week unless you choose fewer, and the costs are counted for 30
+  days a month. Your own saved days stay as they are.
+- The costs of the AI screening are now counted from the number of reviews, which is closer to what is really used.
+
 ## 0.3.0 (2026-12-18)
 
 The first public release.

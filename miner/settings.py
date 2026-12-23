@@ -2,7 +2,7 @@
 
 WHY THE DEFAULTS LOOK THE WAY THEY DO
 -------------------------------------
-* **Spending defaults are zero.** `apify_monthly_usd` is 0 (Apify off) and the Google budget stops inside the
+* **Spending defaults are zero.** `apify_monthly_usd` and `jev_monthly_usd` are 0 (off) and the Google budget stops inside the
   free allowance. A user has to say a number out loud in onboarding before anything can cost money.
 * **Google's searches are budgeted per price type** (Google calls them SKUs). A search that asks for reviews is
   billed as "Text Search Enterprise + Atmosphere"; one without reviews as "Text Search Enterprise". Each type has
@@ -51,6 +51,7 @@ DEFAULTS = {
             "stars": [1, 2, 3, 4],
             "levels": {},             # filled from DEFAULT_LEVELS when empty
             "count_levels": ["clear"],
+            "screener": "gemini",     # gemini (free inside a daily limit) | jev (paid, a tiny amount per review)
             "apify_per_place": 10,
         },
         "website": {"on": True, "no_website_is_signal": False, "checks": []},
@@ -63,6 +64,7 @@ DEFAULTS = {
         "places_monthly": {"atmosphere": 950, "enterprise": 0, "pro": 4500},
         "places_per_run": 120,
         "apify_monthly_usd": 0.0,
+        "jev_monthly_usd": 0.0,       # only for the screener "jev"; 0 like Apify's: nothing paid before a yes
         "gemini_daily_calls": 300,
         # Requests a minute to Gemini. 13 stays under the free tier's 15; a key on a paid Google plan allows far
         # more (its limits page says how many), and above 60 the screener sends several batches at once.
@@ -72,7 +74,7 @@ DEFAULTS = {
     # readers finish sooner; 6 suits a few hundred leads a day, 16 to 24 suits thousands (the calculator says).
     "speed": {"website_workers": 6},
     "output": {"kind": "excel", "daily_email": False, "email_to": ""},
-    "schedule": {"days": ["MON", "TUE", "WED", "THU", "FRI"], "time": "09:00"},
+    "schedule": {"days": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], "time": "09:00"},
 }
 
 # The largest run the miner is built and tested for (tools/load_test.py runs it offline). Above it, one run would
@@ -80,7 +82,7 @@ DEFAULTS = {
 MAX_PER_RUN = 10000
 
 # The review question. One plain sentence per answer, each ending with a "Not when..." clause naming the answer
-# it is confused with: of the wordings tried on reviews labelled by hand, this shape agreed with the labels most
+# it is confused with: of the wordings tried on reviews sorted beforehand, this shape agreed with the labels most
 # often. Onboarding rewrites these for the user's
 # problem and checks them on real reviews before the first run.
 DEFAULT_LEVELS = {
@@ -157,6 +159,11 @@ def problems(s):
             out.append("signals.review_complaints.problem is empty: one sentence on the problem your offer fixes")
         if rc["source"] not in ("google", "apify", "both"):
             out.append("signals.review_complaints.source must be google, apify or both")
+        if rc["screener"] not in ("gemini", "jev"):
+            out.append("signals.review_complaints.screener must be gemini or jev")
+        if rc["screener"] == "jev" and float(s["budgets"]["jev_monthly_usd"] or 0) <= 0:
+            out.append("the AI screener Jev is paid: set budgets.jev_monthly_usd to the most it may cost a month "
+                       "(or signals.review_complaints.screener to gemini)")
         if rc["source"] in ("apify", "both") and not rc["keywords"]:
             out.append("the Apify review search needs signals.review_complaints.keywords")
         bad = [lv for lv in rc["count_levels"] if lv not in rc["levels"]]

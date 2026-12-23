@@ -20,11 +20,12 @@ the last one finished. To tell where: the key files that exist (stage 6), `setti
 
 Say, in your own words and briefly:
 
-- What it does: finds local businesses that need what they sell, every weekday, and adds them to a Google Sheet
+- What it does: finds local businesses that need what they sell, every day, and adds them to a Google Sheet
   with the reasons (a matching complaint in their reviews, no website, and so on).
 - What it costs: nothing inside Google's and Gemini's free allowances, which the miner is built to stay inside.
-  Google asks for a card on file even for the free use. Apify is optional and paid beyond $5 a month.
-- How long setup takes: 30 to 45 minutes, most of it making two free keys.
+  Google asks for a card on file even for the free use. Two things are optional and paid: Apify, beyond $5 a month,
+  and Jev, another AI for the reviews, at cents a month.
+- How long setup takes: 30 to 45 minutes, most of it making two keys.
 - That keys never go into the chat: Notepad opens, they paste there.
 
 Check `.venv\Scripts\python.exe` exists (if not, run `setup.ps1` as CLAUDE.md says). Then start stage 1.
@@ -84,10 +85,14 @@ Explain each signal in one line and ask which ones they want. Default suggestion
    - Write 5 to 15 **keywords** in the reviews' language that customers would use for the problem (you propose them;
      the user adds or removes). → `keywords`. Only reviews containing a keyword go to the AI.
    - Which star ratings? [1 to 4] → `stars`.
-   Then write the three answers the AI sorts reviews into (`levels`): `clear` (the reviewer says the problem
-   happened to them or they saw it), `hint` (suggests it without saying it), `no`. Each ends with a "Not when..."
-   sentence naming what it is confused with. Start from `DEFAULT_LEVELS` in `miner/settings.py` and fit the words to
-   the problem. `count_levels` [`["clear"]`] decides which answers count in the *Review Signal* column.
+   Then write the answers the AI sorts reviews into (`levels`): `clear` (the reviewer says the problem happened to
+   them or they saw it), `hint` (suggests it without saying it), `no` (always the last one). Each ends with a "Not
+   when..." sentence naming what it is confused with. Start from `DEFAULT_LEVELS` in `miner/settings.py` and fit the
+   words to the problem. **Add one answer for each thing customers say that is close to the problem but not the same**,
+   between `clear` and `no`, and ask the user about each: "Does this count for you?" (For pests: "found a hair in the
+   food".) This matters more than which AI is chosen: naming the near misses of one problem took both AIs from about
+   84% to about 92% right on 141 reviews that Claude had read and sorted first. `count_levels` [`["clear"]`] decides
+   which answers count in the *Review Signal* column.
 2. **Website checks** [on]: no website at all (`no_website_is_signal`), or words found or missing on their site
    (`checks`: `{"label": "no online booking", "lacks": ["book online", "book a table"]}` or
    `{"label": "hiring", "has": ["we are hiring"]}`). Words in the site's language; outside English-speaking
@@ -109,8 +114,8 @@ address and visit customers [yes] (`include_service_area`).
 Ask:
 
 1. How many new leads per run? [20] → `leads.per_run`.
-2. Which days, and at what time? [Monday to Friday, 09:00] → `schedule.days`, `schedule.time`. The PC must be on and
-   the user signed in; a missed run catches up when the PC is back.
+2. Which days, and at what time? [every day, 09:00] → `schedule.days`, `schedule.time`. Suggest all seven days; fewer if they
+   want days off. The PC must be on and the user signed in; a missed run catches up when the PC is back.
 
 Say that the real monthly cost comes from the dry run in stage 9; if the plan needs more Google searches than the
 free 1,000 a month, the miner simply pauses until next month unless they raise the budget.
@@ -124,8 +129,24 @@ time, each with its guide. After each, run `miner check` and read its line for t
 1. **Google Places key** (required): [google-places-key.md](google-places-key.md). Then `miner key places`.
    Ask: "Do you already use other Google Maps services on the same Google billing account?" If yes, the free 1,000
    searches are shared: lower `budgets.places_monthly.atmosphere` to what is left.
-2. **Gemini key** (strongly recommended, free): [gemini-key.md](gemini-key.md). Then `miner key gemini`. Without
-   it, the review signal stays blank ("not checked").
+2. **The AI that screens the reviews** (only when the review signal is on; without it that signal stays blank, "not
+   checked"). There are two, and the user picks one → `signals.review_complaints.screener`. Show them this and ask
+   "Which one do you want?":
+
+   | | **Gemini** [suggest this one to start] | **Jev** |
+   |---|---|---|
+   | Cost | Free up to 500 requests a day, about 3,000 leads | Paid: about 3 cents a month at 20 leads a day, about $1.50 at 1,000 a day |
+   | Agreed with Claude, who read and sorted 207 real reviews first | 91% | 95% |
+   | When it is busy | Google's free service can be busy for minutes; those review cells then stay blank | Answered all of about 3,000 test requests |
+   | To start | A Google account, no card | An OpenRouter account with credit bought first ($5, plus a $0.80 fee) |
+   | Above about 3,000 leads a day | Needs billing: about $5 a month per 1,000 leads a day | The same price per review, no daily limit |
+   | What happens to the review text | On the free tier Google may use it to improve its products | OpenRouter does not train on it |
+
+   - **Gemini** (`"gemini"`): [gemini-key.md](gemini-key.md). Then `miner key gemini`.
+   - **Jev** (`"jev"`): [openrouter-key.md](openrouter-key.md). Then `miner key openrouter`, and ask for the most it may
+     cost a month [1 dollar] → `budgets.jev_monthly_usd`. With 0 there it does not run.
+
+   They can change their mind later: the other key, the other word in `screener`, and the reviews are screened again.
 3. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `miner key apify`, and
    ask for a monthly cap in dollars [4.50, inside the free $5] → `budgets.apify_monthly_usd`.
 
@@ -183,7 +204,7 @@ nothing to your sheet." Then:
    distinctive word or phrase of each name to `leads.skip_name_words` (whole words: "bruna" skips "Bruna", not
    "Brunavilla").
 5. `miner estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
-   budget, Apify dollars against their cap, how long the areas last. If the plan does not fit, suggest fewer leads
+   budget, Jev and Apify dollars against their caps, how long the areas last. If the plan does not fit, suggest fewer leads
    per run, fewer days, or more areas. If it has a "Google Cloud" line, the daily limit they set in stage 6 is too
    low for the plan: walk them through raising it (google-places-key.md, step 6) before the first real run.
 

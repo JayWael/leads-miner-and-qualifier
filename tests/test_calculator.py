@@ -30,7 +30,7 @@ class Plan(unittest.TestCase):
             if last:
                 self.assertGreater(p["total_usd_per_month"], last["total_usd_per_month"])
             last = p
-        self.assertTrue(last["ai_needs_paid_key"])                   # 2,000 calls a day: past the free 500
+        self.assertTrue(last["ai_needs_paid_key"])                   # 1,500 calls a day: past the free 500
         self.assertFalse(calculator.plan(100, 22)["ai_needs_paid_key"])
         self.assertEqual(calculator.plan(100, 22)["google_usd_per_month"], 0)
 
@@ -66,7 +66,7 @@ class Plan(unittest.TestCase):
              "google_free_per_month": 1000, "google_budget_per_month": 950, "fits_budget": True,
              "google_cost_beyond_free_usd": 0, "apify_usd_per_month": 0, "apify_cap_usd": 0,
              "apify_free_credit_usd": 5.0, "apify_hiring_usd_per_month": 0, "apify_hiring_is_cap": False,
-             "hiring_every_days": 7, "ai_calls_per_day": 5, "squares_open_left": None, "searches_per_square": None}
+             "hiring_every_days": 7, "ai_calls_per_day": 5, "ai_screener": "gemini", "gemini_paid": False, "squares_open_left": None, "searches_per_square": None}
 
     def test_measured_ratios_replace_the_typical_ones(self):
         typical = calculator.plan(1000, 22)
@@ -83,6 +83,22 @@ class Plan(unittest.TestCase):
         self.assertEqual(set(p["apify_usd_per_month"]), {"reviews", "google_ads"})
         self.assertIn("budgets.apify_monthly_usd", p["settings_to_change"])
         self.assertEqual(calculator.plan(1000, 22)["apify_total_usd_per_month"], 0)
+
+    def test_both_screeners_are_priced_and_the_chosen_one_is_in_the_total(self):
+        s = {"signals": {"review_complaints": {"on": True, "source": "google", "screener": "jev"}}, "budgets": {}}
+        for n in (10, 1000, 10000):
+            free, paid = calculator.plan(n, 30), calculator.plan(n, 30, None, s)
+            self.assertEqual((free["ai_usd_per_month"], paid["ai_usd_per_month"]),
+                             (free["gemini_usd_per_month"], free["jev_usd_per_month"]))
+            self.assertEqual(paid["reviews_per_day"], free["reviews_per_day"])
+            self.assertGreater(paid["settings_to_change"]["budgets.jev_monthly_usd"], paid["ai_usd_per_month"])
+            self.assertNotIn("budgets.gemini_daily_calls", paid["settings_to_change"])
+            self.assertIn("Jev", calculator.text(free))              # the other one's price is said too
+            self.assertIn("Gemini", calculator.text(paid))
+        self.assertLess(paid["ai_usd_per_month"], free["ai_usd_per_month"])      # past the free tier Jev is cheaper
+        # A cost below a cent never reads as "$0.00", which would mean free.
+        self.assertEqual([calculator.dollars(n) for n in (0, 0.001, 0.2, 1234)],
+                         ["nothing", "under $0.01", "about $0.20", "about $1,234.00"])
 
     def test_the_table_has_a_row_per_volume(self):
         rows = calculator.table().splitlines()

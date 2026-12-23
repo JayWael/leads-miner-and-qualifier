@@ -11,7 +11,8 @@ the history keeps it. So every commit is scanned first, and the scan fails close
 stops the commit until a person looks.
 
 What it looks for:
-* key files by name (google-places-key.txt, gemini-key.txt, apify-key.txt, sheet.json, settings.json);
+* key files by name (google-places-key.txt, gemini-key.txt, apify-key.txt, openrouter-key.txt, sheet.json,
+  settings.json);
 * Google API keys (AIza...), Apify tokens (apify_api_...), GitHub tokens, private key blocks, OpenAI-style keys;
 * Apps Script web app addresses and Google Sheet addresses (they point at one person's sheet);
 * email addresses, except example ones, GitHub's no-reply addresses and the co-author line;
@@ -27,8 +28,8 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FORBIDDEN_FILES = {"google-places-key.txt", "gemini-key.txt", "apify-key.txt", "sheet.json", "settings.json",
-                   "Code.local.gs", ".env"}
+FORBIDDEN_FILES = {"google-places-key.txt", "gemini-key.txt", "apify-key.txt", "openrouter-key.txt", "sheet.json",
+                   "settings.json", "Code.local.gs", ".env"}
 PATTERNS = [
     ("Google API key", re.compile(r"AIza[0-9A-Za-z_\-]{35}")),
     ("Apify token", re.compile(r"apify_api_[A-Za-z0-9]{20,}")),

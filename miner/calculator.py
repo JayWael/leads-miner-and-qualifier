@@ -2,17 +2,18 @@
 
 WHAT IT ANSWERS
 ---------------
-For any daily volume from 1 to 10,000 leads: the Google searches, the AI calls and the Apify checks it needs, what
+For any daily volume from 1 to 10,000 leads: the Google searches, the AI screening and the Apify checks it needs, what
 each costs a month beyond the free allowances, roughly how long the daily run takes, and which settings to change.
 `--table` prints the same for 100, 1,000, 5,000 and 10,000 leads a day.
 
 WHERE THE NUMBERS COME FROM
 ---------------------------
-* **The ratios** (leads per Google search, AI calls per lead, Apify cost per lead) are the user's own when they have
+* **The ratios** (leads per Google search, reviews screened per lead, Apify cost per lead) are the user's own when they have
   a run that searched Google (estimate.py measures it), because they depend on the trade and the area: in the live
   tests one search gave from 0.1 to 17 new leads. Without such a run the calculator uses TYPICAL, pooled from those
   tests, and says so. A dry run of 10 leads in the user's own area is the cheap way to replace them.
-* **Prices** come from costs.PRICES (Google's and Gemini's own pages, with the date read). Google charges less per
+* **Prices** come from costs.PRICES (the services' own pages, with the date read). Both screeners are always priced,
+  so the user sees what the other one would cost. Google charges less per
   search past 100,000 searches a month; the tiers are applied.
 * **Times** come from the live tests' run records (seconds per step). They are rough: the services decide how fast
   they answer.
@@ -21,13 +22,13 @@ Nothing here spends anything or changes a setting. It prints numbers for the use
 """
 import math
 
-from . import costs, screener
+from . import costs, jev, screener
 
 # Pooled from the live tests (seventeen runs that searched Google, ten trades in nine countries). Each value says
 # what it was measured on, so a reader can weigh it.
 TYPICAL = {
     "leads_per_search": 4.6,          # 571 new candidates from 125 searches; from 0.1 (strict rules, sparse area) to 17
-    "ai_calls_per_lead": 0.2,         # 28 screener calls for 150 new leads (8 reviews a call)
+    "reviews_per_lead": 1.2,          # reviews that pass the free filter: 144 for 122 new leads, Google's 5 reviews
     "matching_reviews_per_place": 0.3,  # Apify review search: matching reviews returned per place, per keyword
     "google_ads_usd_per_lead": 0.0004,  # 15 runs, about $0.004 a run of 10 rows
     "facebook_ads_usd_per_lead": 0.0002,  # 13 runs, about $0.002 a run of 10 rows
@@ -39,20 +40,50 @@ SECONDS = {
     "per_apify_review_batch": 300,    # one wave of keyword searches: 200 to 330 seconds in the live tests
     "per_ads_batch": 60,              # one ad check of up to 200 rows: 18 to 85 seconds per check in the live tests
 }
+REVIEWS_PER_LEAD_WITH_APIFY = 3.1     # the same when Apify searches all reviews: 345 for 113 new leads
 APIFY_REVIEW_START_USD = 0.002        # the review actor's price per run, as Apify billed it
 APIFY_REVIEW_USD = 0.00035            # and per review returned (155 reviews billed in the live tests)
 PLACES_PER_BATCH = 200                # reviews.PLACES_PER_APIFY_RUN and signals.ADS_ROWS_PER_RUN
 GEMINI_FREE_PER_DAY = 500             # Flash-Lite's free daily requests when the screener was built
-GEMINI_TOKENS_PER_CALL = (2000, 300)  # input, output: 8 reviews' sentences and the short answer, rounded up
+GEMINI_TOKENS_PER_REVIEW = (225, 32)  # input, output: 207 real reviews in 8 languages, 23 December 2026
+JEV_USD_PER_REVIEW = 0.000042         # the same reviews: 982 tokens each, at the price from 1 January 2027 (costs.PRICES)
+JEV_SECONDS_PER_REVIEW = 0.6          # one request, on the same day
 SCHEDULE_HOURS = 12                   # the Windows task stops a run after this long (schedule.py)
 MAX_WORKERS = 32                      # settings.problems() allows 1 to 32 website readers
 
 
-def plan(leads_per_day, days_per_month=22, ratios=None, s=None, squares_open=None):
+def dollars(n):
+    """An amount in words. Jev costs less than a cent at small volumes, and "$0.00" would read as free."""
+    return "nothing" if not n else "under $0.01" if n < 0.005 else "about $%s" % format(n, ",.2f")
+
+
+def gemini_calls(reviews):
+    return int(math.ceil(reviews / float(screener.BATCH)))
+
+
+def gemini_usd(reviews):
+    """What Google charges for so many reviews on a paid key."""
+    (tin, tout), (pin, pout) = GEMINI_TOKENS_PER_REVIEW, costs.PRICES["gemini_paid_per_million"]
+    return reviews * (tin * pin + tout * pout) / 1e6
+
+
+def screening(reviews_per_day, days_per_month):
+    """Both screeners for the same reviews: {"gemini_calls", "gemini_paid", "gemini_usd", "jev_usd"}, dollars a month.
+    Gemini is free up to a number of requests a day. Past it the key needs billing, and then every request is paid."""
+    calls = gemini_calls(reviews_per_day)
+    paid = calls > GEMINI_FREE_PER_DAY
+    return {"gemini_calls": calls, "gemini_paid": paid,
+            "gemini_usd": round(gemini_usd(reviews_per_day) * days_per_month, 2) if paid else 0.0,
+            "jev_usd": round(reviews_per_day * days_per_month * JEV_USD_PER_REVIEW, 4)}
+
+
+def plan(leads_per_day, days_per_month=30, ratios=None, s=None, squares_open=None):
     """Everything N leads a day needs, as a dict. `ratios` = measured ones (estimate.py), else TYPICAL; `s` = the
     settings, for which checks are on (None: the review signal from Google's own reviews, nothing paid);
     `squares_open` = map squares not searched yet in the user's areas, to say how many days they last."""
     r = dict(TYPICAL)
+    if (((s or {}).get("signals") or {}).get("review_complaints") or {}).get("source") in ("apify", "both"):
+        r["reviews_per_lead"] = REVIEWS_PER_LEAD_WITH_APIFY
     r.update({k: v for k, v in (ratios or {}).items() if v})
     n = max(1, int(leads_per_day))
     month = n * days_per_month
@@ -66,11 +97,10 @@ def plan(leads_per_day, days_per_month=22, ratios=None, s=None, squares_open=Non
     searches_month = searches_day * days_per_month
     google_month = costs.places_cost_beyond_free("atmosphere", searches_month)
 
-    ai_day = int(math.ceil(n * r["ai_calls_per_lead"])) if rev.get("on") else 0
-    tin, tout = GEMINI_TOKENS_PER_CALL
-    pin, pout = costs.PRICES["gemini_paid_per_million"]
-    ai_paid = ai_day > GEMINI_FREE_PER_DAY
-    ai_month = round(ai_day * days_per_month * (tin * pin + tout * pout) / 1e6, 2) if ai_paid else 0.0
+    reviews_day = int(math.ceil(n * r["reviews_per_lead"])) if rev.get("on") else 0
+    both, by_jev = screening(reviews_day, days_per_month), rev.get("screener") == "jev"
+    ai_day, ai_paid = (reviews_day, False) if by_jev else (both["gemini_calls"], both["gemini_paid"])
+    ai_month = both["jev_usd"] if by_jev else both["gemini_usd"]
     per_minute = 13 if not ai_paid else max(13, int(math.ceil(ai_day / 30.0)))   # paid: done in about 30 minutes
 
     batches = int(math.ceil(n / float(PLACES_PER_BATCH)))
@@ -97,7 +127,8 @@ def plan(leads_per_day, days_per_month=22, ratios=None, s=None, squares_open=Non
         "reading_websites": n * SECONDS["per_site_one_reader"] / workers,
         # Each request waits for its answer as well as its turn (screener.minutes_for): counting only the gap
         # between requests made a 10,000-lead day's AI step look four times shorter than it is.
-        "ai_screening": screener.minutes_for(ai_day, per_minute) * 60.0,
+        "ai_screening": (reviews_day * JEV_SECONDS_PER_REVIEW / jev.WORKERS if by_jev
+                         else screener.minutes_for(ai_day, per_minute) * 60.0),
         "apify_reviews": batches * SECONDS["per_apify_review_batch"] if "reviews" in apify else 0,
         "apify_ad_checks": batches * SECONDS["per_ads_batch"] * sum(1 for x in ("google_ads", "facebook_ads")
                                                                      if x in apify),
@@ -118,7 +149,9 @@ def plan(leads_per_day, days_per_month=22, ratios=None, s=None, squares_open=Non
         "budgets.places_monthly.atmosphere": google_stop,
         "speed.website_workers": workers,
     }
-    if ai_day:
+    if ai_day and by_jev:
+        change["budgets.jev_monthly_usd"] = float(math.ceil(ai_month * 1.2))
+    elif ai_day:
         change["budgets.gemini_daily_calls"] = (int(ai_day * 1.2) + 5 if ai_paid
                                                 else min(int(ai_day * 1.2) + 5, GEMINI_FREE_PER_DAY))
         change["budgets.gemini_per_minute"] = per_minute
@@ -132,7 +165,9 @@ def plan(leads_per_day, days_per_month=22, ratios=None, s=None, squares_open=Non
         "google_usd_per_month": google_month,
         "google_stop_per_month": google_stop,
         "google_most_usd_per_month": costs.places_cost_beyond_free("atmosphere", google_stop),
+        "ai_screener": "jev" if by_jev else "gemini", "reviews_per_day": reviews_day,
         "ai_calls_per_day": ai_day, "ai_needs_paid_key": ai_paid, "ai_usd_per_month": ai_month,
+        "gemini_usd_per_month": both["gemini_usd"], "jev_usd_per_month": both["jev_usd"],
         "apify_usd_per_month": apify, "apify_total_usd_per_month": apify_month,
         "total_usd_per_month": round(google_month + ai_month + apify_month, 2),
         "usd_per_lead": round((google_month + ai_month + apify_month) / month, 4),
@@ -161,15 +196,20 @@ def text(p):
     if p["google_most_usd_per_month"] > p["google_usd_per_month"]:
         lines.append("  The monthly stop below leaves room for busier days: up to %s searches, so at most $%s a month."
                      % (format(p["google_stop_per_month"], ","), format(p["google_most_usd_per_month"], ",.2f")))
-    if p["ai_calls_per_day"]:
-        if p["ai_needs_paid_key"]:
-            lines.append("AI screener (Gemini): about %s calls a day, more than the free %d. It needs billing turned "
-                         "on for your Gemini key: about $%s a month." % (format(p["ai_calls_per_day"], ","),
-                                                                         GEMINI_FREE_PER_DAY,
-                                                                         format(p["ai_usd_per_month"], ",.2f")))
+    if p["reviews_per_day"]:
+        reviews = format(p["reviews_per_day"], ",")
+        gem, jev_usd = dollars(p["gemini_usd_per_month"]), dollars(p["jev_usd_per_month"])
+        if p["ai_screener"] == "jev":
+            lines.append("AI screener (Jev): about %s reviews a day: %s a month. Gemini would cost %s."
+                         % (reviews, jev_usd, gem))
+        elif p["ai_needs_paid_key"]:
+            lines.append("AI screener (Gemini): about %s reviews in %s calls a day, more than the free %d calls. It "
+                         "needs billing turned on for your Gemini key: %s a month. Jev would cost %s."
+                         % (reviews, format(p["ai_calls_per_day"], ","), GEMINI_FREE_PER_DAY, gem, jev_usd))
         else:
-            lines.append("AI screener (Gemini): about %s calls a day, inside the free %d a day: $0."
-                         % (format(p["ai_calls_per_day"], ","), GEMINI_FREE_PER_DAY))
+            lines.append("AI screener (Gemini): about %s reviews in %s calls a day, inside the free %d calls a day: "
+                         "$0. Jev would cost %s." % (reviews, format(p["ai_calls_per_day"], ","),
+                                                            GEMINI_FREE_PER_DAY, jev_usd))
     if p["apify_usd_per_month"]:
         parts = ", ".join("%s $%s" % (k.replace("_", " "), format(v, ",.2f"))
                           for k, v in p["apify_usd_per_month"].items())
@@ -201,14 +241,15 @@ def text(p):
     return "\n".join(lines)
 
 
-def table(ratios=None, s=None, sizes=(100, 200, 500, 1000, 2500, 5000, 10000), days_per_month=22):
+def table(ratios=None, s=None, sizes=(50, 140, 500, 1000, 2500, 5000, 10000), days_per_month=30):
     """A Markdown table of plan() for several daily volumes (the README's)."""
-    rows = ["| Leads a day | Google searches a month | Google | AI screener | Total a month | Per lead | "
-            "Hours a day |", "|---|---|---|---|---|---|---|"]
+    rows = ["| Leads a day | Google searches a month | Google | AI screener: Gemini | or Jev | Total a month | "
+            "Per lead | Hours a day |", "|---|---|---|---|---|---|---|---|"]
     for n in sizes:
         p = plan(n, days_per_month, ratios, s)
-        rows.append("| %s | %s | $%s | %s | $%s | $%s | %s |" % (
+        rows.append("| %s | %s | $%s | %s | $%s | $%s | $%s | %s |" % (
             format(n, ","), format(p["google_searches_per_month"], ","), format(p["google_usd_per_month"], ",.0f"),
-            ("$%s" % format(p["ai_usd_per_month"], ",.0f")) if p["ai_needs_paid_key"] else "free",
+            ("$%s" % format(p["gemini_usd_per_month"], ",.0f")) if p["gemini_usd_per_month"] else "free",
+            format(p["jev_usd_per_month"], ",.2f"),
             format(p["total_usd_per_month"], ",.0f"), format(p["usd_per_lead"], ".3f"), p["hours_per_day"]))
     return "\n".join(rows)

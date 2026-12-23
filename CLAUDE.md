@@ -21,16 +21,16 @@ PowerShell), or run `powershell -ExecutionPolicy Bypass -File setup.ps1 -NoPause
 ## Rules that always apply
 
 1. **Keys never pass through the chat.** To set a key, run `.venv\Scripts\python.exe -m miner key places` (or
-   `gemini`, `apify`): it opens the key file in Notepad, and the user pastes the key there. Never print, echo,
+   `gemini`, `openrouter`, `apify`): it opens the key file in Notepad, and the user pastes the key there. Never print, echo,
    `cat`, `type` or read a key file's content into the conversation; never put a key in a command line. If the user
    pastes a key into the chat anyway, write it to the right file yourself, tell them it is now in this chat's
    history, and suggest making a new key if that history is shared with anyone.
 2. **Only the miner's own commands.** Everything goes through `.venv\Scripts\python.exe -m miner <command>`. Never
-   write your own web requests to Google, Gemini or Apify, never write a one-off script to "test" a key, and never
+   write your own web requests to Google, Gemini, OpenRouter or Apify, never write a one-off script to "test" a key, and never
    re-run a failing command more than once without reading its message first. The commands exist so nothing is
    improvised: an improvised step skips the checks, limits and caps the commands carry.
-3. **Spending needs the user's yes.** Before anything that can cost money (an Apify cap above $0, a Google budget
-   above the free allowance), show the measured estimate (`-m miner estimate`) in plain words and wait for a clear
+3. **Spending needs the user's yes.** Before anything that can cost money (an Apify or Jev budget above $0, a Google
+   budget above the free allowance), show the measured estimate (`-m miner estimate`) in plain words and wait for a clear
    yes. The free Google searches the dry run uses are explained before it runs.
 4. **The pipeline does the work.** Never add, change, fix or delete rows in the user's sheet or file yourself. If a
    row is wrong, find why in the code or the settings, fix that, and let the next run do it.

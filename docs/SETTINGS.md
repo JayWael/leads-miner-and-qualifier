@@ -75,6 +75,7 @@ All of these are applied before anything costs money.
 | `stars` | Star ratings to look at. | `[1, 2, 3, 4]` |
 | `levels` | The answers the AI sorts each review into, each one plain sentence ending with a "Not when..." clause. Empty = `DEFAULT_LEVELS` with the problem filled in. | `{}` |
 | `count_levels` | Which answers count in the *Review Signal* column. | `["clear"]` |
+| `screener` | The AI that screens the reviews. `gemini`: Google's, free up to 500 requests a day (8 reviews in each). `jev`: TypeSafe's decision model through OpenRouter, paid (about $0.04 per 1,000 reviews), no daily limit; it needs `budgets.jev_monthly_usd`. After a change, reviews are screened again by the new one. | `"gemini"` |
 | `apify_per_place` | Apify: most reviews to read per business per keyword. | `10` |
 
 ### `website`
@@ -115,6 +116,7 @@ not the PC's.
 | `places_monthly.pro` | Area lookups and onboarding's category tests. 5,000 free. | `4500` |
 | `places_per_run` | Most Google searches in one run. | `120` |
 | `apify_monthly_usd` | Most Apify dollars a month. `0` = nothing paid runs. | `0` |
+| `jev_monthly_usd` | Most dollars a month for the screener `jev`. When it is used up, the review cells stay blank until the next month. | `0` |
 | `gemini_daily_calls` | Most AI requests a day. The free tier allows 500; past that the key needs billing turned on in Google AI Studio. | `300` |
 | `gemini_per_minute` | AI requests a minute. 13 stays under the free tier's 15. With billing on, Google's rate-limits page gives the key's limit; above about 20 the screener sends several batches at once, because each answer takes a few seconds. | `13` |
 
@@ -136,7 +138,7 @@ for the numbers:
 The calculator on your own page ("Open Leads Miner") shows the same numbers. It says what that volume costs a month
 (Google, the AI screener, any paid checks), how long each day's run takes, how many days the areas last at that
 pace, and the exact settings to change. It measures your own last run when there is one; otherwise it uses typical
-numbers from the miner's tests and says so. `--table` shows seven volumes from 100 to 10,000 leads a day side by
+numbers from the miner's tests and says so. `--table` shows seven volumes from 50 to 10,000 leads a day side by
 side.
 
 What changes at volume:
@@ -146,8 +148,9 @@ What changes at volume:
 - **Google Cloud's daily limit.** Onboarding suggests a limit of 150 searches a day in Google Cloud, as a second
   lock. A plan past about 600 leads a day needs more: raise it to at least `budgets.places_per_run` (the estimate
   says so), or Google refuses the rest of each day's searches and the run stops early.
-- **The AI screener needs billing** once a day needs more than 500 requests (around 2,500 leads a day with the
-  typical numbers). It stays cheap: a few dollars a month per 1,000 leads a day.
+- **Gemini needs billing** once a day needs more than 500 requests (around 3,300 leads a day with the typical
+  numbers), and then every request is paid: about $5 a month per 1,000 leads a day. Jev costs about $1.50 for the
+  same and has no daily limit.
 - **Areas run out faster.** A big volume searches many map squares a day; add areas or categories before the run
   report says none are left.
 - **Excel output** starts a new numbered file every 25,000 leads. A Google Sheet holds about 370,000 leads (Google's
@@ -169,7 +172,7 @@ What changes at volume:
 
 | Field | Meaning | Default |
 |---|---|---|
-| `days` | `MON` ... `SUN`. | Monday to Friday |
+| `days` | `MON` ... `SUN`: the days the miner runs. | Every day |
 | `time` | Start time, 24-hour, the PC's own clock. | `"09:00"` |
 
 After changing `schedule`, run `python -m miner schedule install` again.
