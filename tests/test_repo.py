@@ -159,7 +159,7 @@ class ReadmeCommands(unittest.TestCase):
     def test_every_command_the_docs_give_really_exists(self):
         # The reverse promise: Claude follows the onboarding files word for word, so a command or option they name
         # that the miner does not have would stop a user's setup halfway.
-        files = ["README.md", "CLAUDE.md"] + glob.glob(os.path.join(REPO, "docs", "*.md")) + glob.glob(
+        files = ["README.md", "CLAUDE.md", "AGENTS.md"] + glob.glob(os.path.join(REPO, "docs", "*.md")) + glob.glob(
             os.path.join(REPO, "onboarding", "*.md"))
         p, seen, bad = cli.parser(), 0, []
         for name in files:
@@ -259,7 +259,9 @@ class SettingsDoc(unittest.TestCase):
                 continue
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             fields = re.findall(r"`([^`]+)`", cells[0])
-            paths = [f if f.split(".")[0] in settings.DEFAULTS else h2 + h3 + f for f in fields]
+            # The section's own field first: `checks` is a section of its own and a field of `website`.
+            paths = [h2 + h3 + f if self._get(h2 + h3 + f) is not KeyError or f.split(".")[0] not in settings.DEFAULTS else f
+                     for f in fields]
             documented.update(paths)
             problems += ["%s is documented but is not a setting" % p for p in paths if self._get(p) is KeyError]
             values = re.findall(r"`([^`]+)`", cells[-1]) if has_default else []

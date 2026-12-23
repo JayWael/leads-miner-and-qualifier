@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 (2026-12-23)
+
+- **AI checks for your ideal customer.** Four optional questions that Jev answers about each business: is it the kind you want
+  or a big chain, a public body or a kind you named as unwanted; which of your categories is it really; is the website its
+  own; is the email its own. A business that does not fit makes room for the next one, so the run still brings the number you
+  asked for. All four together cost about $0.08 per 1,000 leads. They are off until you say yes: tell your agent "turn on the
+  AI checks". They need an OpenRouter key and a monthly limit.
+- **Your own checks, without code.** Your agent can add any question that matters in your trade to your settings: its answers,
+  and whether each one counts as a sign, is a note, or leaves the business out. `miner try-check` tries it on real
+  businesses from your area first and compares its answers with yours.
+- **A guide that brings the list closer to your ideal customer**, for Claude Code, Codex or any other agent:
+  `docs/IDEAL-CUSTOMER.md`. New: `AGENTS.md`, for agents that look for that file.
+- Onboarding now asks who your ideal customer is, and who is not (`offer.not_buyers`).
+- `miner status` and your page show what Jev cost this month, also when only the checks use it.
+- Nothing changes for a setup that does not turn the checks on.
+
 ## 0.4.0 (2026-12-23)
 
 - **Choose the AI that screens your reviews.** Gemini stays the default and free. New: Jev, TypeSafe's decision model,

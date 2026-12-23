@@ -66,7 +66,8 @@ class Plan(unittest.TestCase):
              "google_free_per_month": 1000, "google_budget_per_month": 950, "fits_budget": True,
              "google_cost_beyond_free_usd": 0, "apify_usd_per_month": 0, "apify_cap_usd": 0,
              "apify_free_credit_usd": 5.0, "apify_hiring_usd_per_month": 0, "apify_hiring_is_cap": False,
-             "hiring_every_days": 7, "ai_calls_per_day": 5, "ai_screener": "gemini", "gemini_paid": False, "squares_open_left": None, "searches_per_square": None}
+             "hiring_every_days": 7, "ai_calls_per_day": 5, "ai_screener": "gemini", "gemini_paid": False,
+             "checks_on": 0, "checks_usd_per_month": 0, "squares_open_left": None, "searches_per_square": None}
 
     def test_measured_ratios_replace_the_typical_ones(self):
         typical = calculator.plan(1000, 22)

@@ -27,6 +27,7 @@ the variant already seen. So the rules below are general, and each says why:
 Nothing is invented: an email is written only if that exact text was on the business's own page.
 """
 import functools
+import html as html_lib
 import re
 import time
 import urllib.parse
@@ -55,7 +56,7 @@ JUNK_DOMAINS = {
 PLACEHOLDER_ADDRESSES = {
     "john@doe.com", "jane@doe.com", "johndoe@example.com", "email@email.com", "name@email.com", "your@email.com",
     "yourname@email.com", "test@test.com", "admin@admin.com", "user@user.com", "info@info.com", "abc@abc.com",
-    "sample@email.com", "mail@mail.com", "hi@mystore.com", "user@domain.com",
+    "sample@email.com", "mail@mail.com", "hi@mystore.com", "user@domain.com", "naam@voorbeeld.nl",
 }
 JUNK_LOCAL = {"noreply", "no-reply", "donotreply", "do-not-reply", "notifications", "youremail", "your-email",
               "youremailaddress", "name", "firstname", "lastname", "example", "user", "username", "someone",
@@ -444,6 +445,45 @@ def ownership(text, rec, area_towns=()):
     return None
 
 
+def page_facts(text, rec, common_words=()):
+    """What code can check about whose page this is, for the question that goes to the AI (checks.py): does it show the
+    business's phone number, its town, the words of its name, and which other numbers? `common_words` = words that say
+    nothing about this business (its trade, its town); without a word left, "name" is None."""
+    low, found = text.lower(), page_numbers(text)
+    tail = leadnorm.phone_tail(rec.get("phone_intl") or rec.get("phone"))
+    town = (rec.get("city") or "").strip().lower()
+    words = [w for w in leadnorm.name_key(rec.get("name")).split()
+             if w in name_words(rec.get("name")) and w not in common_words and w not in town.split()]
+    # The page's own spelling may have the accents that name_key drops, or write the name as one word.
+    plain = leadnorm.name_key(low)
+    return {"phone": bool(tail and (tail in found or shows_number(text, tail))), "town": bool(town and town in low),
+            "name": [w for w in words if w in plain] if words else None, "words": words,
+            "others": sorted(found - {tail})[:5]}
+
+
+def page_heading(html):
+    """(title, description) of a page, as its maker wrote them for search engines."""
+    head = html[:200_000]
+    title = re.search(r"<title[^>]{0,200}>([^<]{1,400})", head, re.I)
+    about = ""
+    for tag in re.findall(r"<meta\s[^>]{1,2000}>", head, re.I):
+        if re.search(r"""(?:name|property)\s?=\s?["']?(?:og:)?description\b""", tag, re.I):
+            text = re.search(r"""content\s?=\s?(?:"([^"]*)"|'([^']*)')""", tag, re.I)
+            about = (text.group(1) or text.group(2) or "") if text else ""
+            if about:
+                break
+    return tuple(" ".join(html_lib.unescape(x).split())[:300] for x in (title.group(1) if title else "", about))
+
+
+def text_around(html, email, size=450):
+    """The page's words around an email address (in a link's code when the page does not show the address itself)."""
+    for text in (visible_text(html), " ".join(re.sub(r"<[^<>]{0,300}>", " ", strip_code(html)).split()), html):
+        at = text.lower().find(email)
+        if at >= 0:
+            return " ".join(text[max(0, at - size):at + len(email) + size].split())
+    return ""
+
+
 _MX_CACHE = {}           # one answer per domain per run: shops of one chain share a mail domain
 
 
@@ -592,14 +632,18 @@ SITE_SECONDS = 25
 def unread_site(rec, why):
     """What read_site returns for a site that could not be read at all: the listed website is kept, nothing else."""
     return {"website": rec.get("website") or "", "facebook": "", "email": "", "email_source": "", "pages": 0,
-            "html": "", "text": "", "dropped": why, "https": None, "mobile": None, "read_again": False}
+            "html": "", "text": "", "heading": ("", ""), "dropped": why, "notes": [], "https": None, "mobile": None,
+            "read_again": False}
 
 
-def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None):
+def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None, ask=None):
     """Everything this module learns from one business's website. "read_again" in the answer: what it says may be the
     fault of this PC's own connection (proved), so it is believed only after a second reading (run.read_sites).
 
-    Pure apart from `fetch` (tests pass saved pages), `robots` (tests pass a rule; with a saved-page `fetch` every
+    `ask` = the AI checks (checks.Checks) when the user switched any on: they are asked only what the rules here cannot
+    settle, and without an answer the rules decide.
+
+    Pure apart from `fetch` (tests pass saved pages), `ask`, `robots` (tests pass a rule; with a saved-page `fetch` every
     page is allowed) and the MX lookup (tests pass check_mx=False)."""
     if robots is None:
         robots = functools.partial(allowed_by_robots, cache={}) if fetch is None else (lambda u: True)
@@ -662,12 +706,17 @@ def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None):
         # address). Unproven http pages are not read, and the website is kept.
         out["dropped"] = "only a plain-http page answered and it names nothing of the business (not read)"
         return out
-    if owned is False:
+    facts = page_facts(text + " " + tel_links, rec, ask.common_words) if ask else None
+    says = ask.site(rec, final, html, text, facts, owned) if ask else ""
+    if owned is False and says != "keep":
         out.update(website="", dropped="the website shows other phone numbers and never this business's "
                                        "number or town (another business's site)")
         return out
-    out.update(pages=1, https=final.startswith("https://"), mobile=has_mobile_layout(html))
-    htmls = [html]
+    if says and says != "keep":
+        out.update(website="", dropped=says)
+        return out
+    out.update(pages=1, https=final.startswith("https://"), mobile=has_mobile_layout(html), heading=page_heading(html))
+    htmls, page_of = [html], {final: html}
     emails, missed = [(e, final) for e in emails_in(html, own_host)], False
     if not emails:
         links = re.findall(r'href=["\']([^"\'#]+)["\']', html, re.I)
@@ -689,16 +738,30 @@ def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None):
             if f2:
                 out["pages"] += 1
                 htmls.append(h2)
+                page_of[f2] = h2
                 emails.extend((e, f2) for e in emails_in(h2, own_host))
             if emails or len(seen) >= 2:
                 break
     out["read_again"] = missed and not emails       # the email may be on the page that did not answer
-    for e, src in emails:
+    spare, refused = None, 0
+    for e, src in emails[:ask.most_emails] if ask else emails:
         status = mx_status(e.split("@", 1)[1]) if check_mx else "ok"
-        if status != "no mail":
+        if status == "no mail":
+            continue
+        note = ask.email(rec, e, src, page_of[src], facts["phone"]) if ask else ""
+        refused += note == "refused"
+        if note != "refused":
             unsure = "" if status == "ok" else " (mail server not confirmed)"
-            out.update(email=e, email_source="website %s%s" % (leadnorm.strip_tracking(src), unsure))
-            break
+            found = {"email": e, "email_source": "website %s%s%s" % (leadnorm.strip_tracking(src), unsure,
+                                                                     "; " + note if note else "")}
+            if not note:
+                out.update(found)
+                break
+            spare = spare or found
+    if not out["email"]:
+        out.update(spare or {})
+    if refused and not out["email"]:
+        out["notes"].append("the only email on its website looks like another company's, so it was left out (AI check)")
     out["facebook"] = next((fb for fb in (facebook_page(h) for h in htmls) if fb), "")
     out["html"] = "\n".join(htmls)
     out["text"] = "\n".join(visible_text(h) for h in htmls).lower()

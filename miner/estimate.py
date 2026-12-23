@@ -27,7 +27,7 @@ import glob
 import json
 import os
 
-from . import apify, calculator, common, costs, settings as settings_mod, sweep
+from . import apify, calculator, checks, common, costs, settings as settings_mod, sweep
 
 WEEKS_PER_MONTH = 4.33
 
@@ -47,6 +47,14 @@ def records():
 def searches_in(rec):
     req = (rec.get("discovery") or {}).get("requests_this_run") or {}
     return sum(v for k, v in req.items() if k in ("atmosphere", "enterprise"))
+
+
+def searches_used(rec):
+    """The searches behind the leads of this run. A run with spare places (run.SPARE_PLACES) also found some for the next
+    one, and counting their searches here would make a lead look up to twice as dear."""
+    disc = rec.get("discovery") or {}
+    found, spare = int(disc.get("candidates_found") or 0), int(rec.get("spare_places") or 0)
+    return searches_in(rec) * (1 - min(spare, found) / float(found) if found else 1)
 
 
 def ran_job_search(rec):
@@ -79,7 +87,7 @@ def estimate(rec, s, jobs_rec=None):
     # Whole runs: "21 runs a month, about 216 leads" with 10 leads a run would not add up.
     runs_per_month = int(round(len(s["schedule"]["days"]) * WEEKS_PER_MONTH))
     leads_month = per_run * runs_per_month
-    searches_month = searches / float(leads) * leads_month
+    searches_month = searches_used(rec) / float(leads) * leads_month
     free = costs.PRICES["places"]["atmosphere"][0]
     budget = int(s["budgets"]["places_monthly"].get("atmosphere") or 0) + int(
         s["budgets"]["places_monthly"].get("enterprise") or 0)
@@ -107,13 +115,14 @@ def estimate(rec, s, jobs_rec=None):
     # reviews there were; and the user may have changed the screener since.
     reviews_day = float((rec.get("review_signal") or {}).get("reviews_screened") or 0) / leads * per_run
     ai = calculator.screening(reviews_day, runs_per_month)
+    checks_on = checks.switched_on(s)
     open_sq = (rec.get("discovery") or {}).get("squares_open_left")
     squares = (rec.get("discovery") or {}).get("squares_searched") or 0
     return {
         "measured_on": (rec.get("started_at") or "")[:16].replace("T", " "),
         "measured_on_leads": int(rec.get("built") or 0),
         "measured_searches": searches,
-        "leads_per_search": round(leads / float(searches), 1) if searches else None,
+        "leads_per_search": round(leads / searches_used(rec), 1) if searches_used(rec) else None,
         "runs_per_month": runs_per_month,
         "leads_per_month": int(leads_month),
         "google_searches_per_month": int(round(searches_month)),
@@ -131,6 +140,7 @@ def estimate(rec, s, jobs_rec=None):
         "ai_screener": s["signals"]["review_complaints"]["screener"],
         "ai_reviews_per_day": max(1, int(round(reviews_day))), "ai_calls_per_day": max(1, ai["gemini_calls"]),
         "gemini_paid": ai["gemini_paid"], "gemini_usd_per_month": ai["gemini_usd"], "jev_usd_per_month": ai["jev_usd"],
+        "checks_on": len(checks_on), "checks_usd_per_month": round(calculator.checks_usd(s) * leads_month, 4),
         "jev_cap_usd": float(s["budgets"].get("jev_monthly_usd") or 0),
         "searches_per_run_budget": int(s["budgets"].get("places_per_run") or 0),
         "squares_open_left": open_sq,
@@ -190,6 +200,13 @@ def text(e):
                                                     calculator.GEMINI_FREE_PER_DAY, e["gemini_usd_per_month"]))
     else:
         lines.append("AI screener (Gemini, free): about %s a day." % common.count(e["ai_calls_per_day"], "call"))
+    if e["checks_on"]:
+        jev_all = e["checks_usd_per_month"] + (e["jev_usd_per_month"] if e["ai_screener"] == "jev" else 0)
+        lines.append("AI checks (Jev): the %d you switched on cost %s a month. Your Jev budget: $%.2f." % (
+            e["checks_on"], calculator.dollars(e["checks_usd_per_month"]), e["jev_cap_usd"]))
+        if e["jev_cap_usd"] < jev_all:
+            lines.append("  Your budget is lower than everything Jev is asked (%s): when it is used up, the rules decide "
+                         "alone until the next month." % calculator.dollars(jev_all))
     if e["squares_open_left"] is not None and e["searches_per_square"]:
         lines.append("Map squares still unsearched in your areas: %s (about %d more searches at today's rate; "
                      "dense centres split into more squares)." % (
@@ -207,7 +224,7 @@ def measured_ratios(rec):
         by_actor[r.get("actor")] = by_actor.get(r.get("actor"), 0.0) + float(r.get("usd") or 0)
     disc = rec.get("discovery") or {}
     squares = disc.get("squares_searched") or 0
-    return {"leads_per_search": round(leads / float(searches_in(rec)), 2),
+    return {"leads_per_search": round(leads / searches_used(rec), 2) if searches_used(rec) else 0,
             "searches_per_square": (round(sum((disc.get("requests_this_run") or {}).values()) / float(squares), 2)
                                     if squares else 0),
             "reviews_per_lead": round(float((rec.get("review_signal") or {}).get("reviews_screened") or 0) / leads, 3),

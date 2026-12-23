@@ -11,7 +11,9 @@ THE ORDER (free before paid, gate before spending)
 --------------------------------------------------
 1. settings check, the output check, and the known-business gate. If the gate cannot read the output, the run
    stops before spending anything: without it, the run would pay for businesses it already has.
-2. the sweep (sweep.py): Google searches, map square by map square; known and unfit places dropped for free.
+2. the sweep (sweep.py): Google searches, map square by map square; known and unfit places dropped for free. When the
+   user switched on an AI check that can leave a business out (checks.py), it is asked here, before anything else is
+   read or paid for, and the next place takes the empty seat.
 3. each candidate's website (website.py), its reviews (reviews.py: free filter, then the AI screener), hours,
    rating and website checks (signals.py).
 4. optional paid checks (Apify): ads and hiring, each under the monthly cap.
@@ -32,7 +34,7 @@ import time
 from collections import Counter
 
 from . import __version__
-from . import (apify, common, costs, db, filters, geo, known as known_mod, leadnorm, output as output_mod, reviews,
+from . import (apify, checks, common, costs, db, filters, geo, known as known_mod, leadnorm, output as output_mod, reviews,
                screener, settings as settings_mod, signals, sweep, validate, website)
 
 
@@ -42,7 +44,7 @@ from . import (apify, common, costs, db, filters, geo, known as known_mod, leadn
 SITE_HARD_SECONDS = 150
 
 
-def read_and_check_site(cand, towns, s, fetch=None):
+def read_and_check_site(cand, towns, s, fetch=None, ask=None):
     """Read one business's website and work out its website signals, then drop the pages' text.
 
     WHY HERE: the pages' HTML and text are only needed for the website checks. Kept until every site is read, they
@@ -51,13 +53,16 @@ def read_and_check_site(cand, towns, s, fetch=None):
     # One odd website must never stop a run that has already paid for its searches: whatever goes wrong, that
     # site is "not read" and the rest go on.
     try:
-        site = website.read_site(cand, fetch=fetch, area_towns=towns)
+        site = website.read_site(cand, fetch=fetch, area_towns=towns, ask=ask)
     except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
         site = website.unread_site(cand, "the website could not be read (%s)" % type(exc).__name__)
     try:
         site["website_cell"] = signals.website_cell(site, s["signals"]["website"])
     except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
         site["website_cell"] = ("", False)              # blank = not checked; the email found stays
+    if ask:
+        site["category"] = ask.category(cand, site["heading"])
+        site["ai"] = [ask.by_listing(cand)] + ([ask.by_website(cand, site["heading"], site["text"])] if site["pages"] else [])
     site["html"] = site["text"] = ""
     return site
 
@@ -72,7 +77,7 @@ IDLE_PASSES = 10
 LEADS_IN_RECORD = 200
 
 
-def _read_pass(cands, towns, s):
+def _read_pass(cands, towns, s, ask):
     """([site, or None for one not read], did the line hold?): one pass over these candidates, side by side.
     site["online"]: was this PC online right after a reading that proved nothing?"""
     down = threading.Event()              # this pass's own: a reader the last pass left behind cannot stop this one
@@ -85,7 +90,7 @@ def _read_pass(cands, towns, s):
     def one(c):
         if down.is_set():
             return None
-        site = read_and_check_site(c, towns, s)
+        site = read_and_check_site(c, towns, s, ask=ask)
         site["online"] = not site["read_again"] or common.online()
         if not site["online"]:
             down.set()
@@ -103,7 +108,7 @@ def _read_pass(cands, towns, s):
     return found, not down.is_set()
 
 
-def read_sites(cands, towns, s):
+def read_sites(cands, towns, s, ask=None):
     """([site], how many could not be read because the line kept dropping, is this PC online?).
 
     WHY A FAILURE COUNTS ONLY THE SECOND TIME: a router restart or a Wi-Fi drop makes every site read in that moment
@@ -117,7 +122,7 @@ def read_sites(cands, towns, s):
     away: on 10,000 sites, two hours of reading, a few drops are normal."""
     sites, failed, left, idle = [None] * len(cands), Counter(), list(range(len(cands))), 0
     while left and idle < IDLE_PASSES:
-        found, held = _read_pass([cands[i] for i in left], towns, s)
+        found, held = _read_pass([cands[i] for i in left], towns, s, ask)
         unread, again = [], []
         for i, site in zip(left, found):
             if not site:
@@ -133,11 +138,13 @@ def read_sites(cands, towns, s):
         left = unread + again
         if not held and not common.wait_until_online(OFFLINE_WAIT_SECONDS):
             return sites, len(left), False
+        if not held and ask:
+            ask.resume()
     missed = 0
     for i in left:
         if not sites[i] or not sites[i]["pages"]:
             # Asks nothing of the internet: a business with no website, or only a Facebook page, gets its usual row.
-            sites[i] = read_and_check_site(cands[i], towns, s, fetch=lambda url: (None, ""))
+            sites[i] = read_and_check_site(cands[i], towns, s, fetch=lambda url: (None, ""), ask=ask)
             if sites[i]["read_again"]:
                 missed += 1
                 sites[i]["dropped"] = "this PC's internet connection kept dropping, so the website was not read"
@@ -169,7 +176,7 @@ def build_row(rec, site):
     row = leadnorm.empty_row()
     row.update({
         "Business Name": rec["name"],
-        "Category": rec.get("category", ""),
+        "Category": site.get("category") or rec.get("category", ""),
         "Phone": rec.get("phone", ""),
         "Phone (international)": rec.get("phone_intl", ""),
         "Email": site.get("email", ""),
@@ -188,6 +195,65 @@ def build_row(rec, site):
         "Place ID": rec["place_id"],
     })
     return row
+
+
+def add_ai_findings(row, site):
+    """What the user's own checks found, into the cells that exist: a sign counts like any other, a note is a note."""
+    signs = [x for part in site.get("ai") or [] for x in part["signs"]]
+    if signs:
+        seen = row["Website Signals"] if row["Website Signals"] not in ("", "None found") else ""
+        row["Website Signals"] = "; ".join([seen] * bool(seen) + signs)
+    row["_fired"].extend([True] * len(signs))
+    return site.get("notes", []) + [x for part in site.get("ai") or [] for x in part["notes"]]
+
+
+# A check of the user's own that reads the website can leave a place out after the search. So that a run still brings the
+# number asked for, it then finds this many times that number, and reads on only while seats are empty. The places not
+# read are not lost: they are stored, and the next run takes them first, without a search.
+SPARE_PLACES = 2
+
+
+def read_until_enough(cands, want, towns, s, ask, rec):
+    """(candidates, sites, missed, online): the websites of the first `want` places that no check leaves out. Before the
+    reviews are screened and anything is paid for."""
+    kept, sites, misfits, missed, at = [], [], [], 0, 0
+    while len(kept) < want and at < len(cands):
+        part = cands[at:at + want - len(kept)]
+        read, n, online = read_sites(part, towns, s, ask)
+        missed += n
+        if not online:
+            return kept, sites, missed, False
+        at += len(part)
+        for c, site in zip(part, read):
+            why = next((x["leave_out"] for x in site.get("ai") or [] if x["leave_out"]), "")
+            if why:
+                misfits.append((c["place_id"], why))
+                rec["left_out_by_ai"].append({"name": c["name"], "why": why})
+            else:
+                kept.append(c)
+                sites.append(site)
+    rec["spare_places"] = len(cands) - at
+    if misfits and not rec["dry_run"]:
+        sweep.turn_down(s, misfits)
+    if misfits and len(kept) < want:
+        rec["warnings"].append("your checks left out %s after reading their websites, more than this run had spare, so it "
+                               "brings %d of %d; another run goes on from here" % (
+                                   common.count(len(misfits), "place"), len(kept), want))
+    return kept, sites, missed, True
+
+
+def ai_lines(rec):
+    """The report's lines about the AI checks: what they cost, whom they left out, and whether they went quiet."""
+    ai, out = rec["ai_checks"], Counter(x["why"].replace(checks.MARK, "") for x in rec["left_out_by_ai"])
+    lines = ["AI checks (Jev): %s, %s. Left out: %s%s" % (
+        common.count(ai["requests"], "question"), "under $0.01" if ai["usd"] < 0.005 else "$%.2f" % ai["usd"],
+        common.count(sum(out.values()), "place") if out else "nobody",
+        " (%s); their names are in the run record" % "; ".join(
+            "%d: %s" % (n, why) for why, n in out.most_common(6)) if out else "")]
+    if ai["unanswered"]:
+        lines.append("Warning: the AI checks gave no answer to %s (%s); the rules decided there" % (
+            common.count(ai["unanswered"], "question"), ai["problem"]))
+    return lines
 
 
 def count_signals(row, fired):
@@ -236,6 +302,8 @@ def report_text(rec):
     paid = "under $0.01" if 0 < usd < 0.005 else "$%.2f" % usd
     lines.append("Cost this run: Apify %s; AI screener %s (%s)" % (
         paid, common.count(rec.get("ai_calls", 0), "call"), rec.get("ai_plan") or "Gemini, free tier"))
+    if rec.get("ai_checks"):
+        lines.extend(ai_lines(rec))
     warnings = rec.get("warnings") or []
     for w in warnings[:8]:
         lines.append("Warning: %s" % w)
@@ -296,7 +364,8 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
         stop_now = stop_now or "--count must be from 1 to %d" % settings_mod.MAX_PER_RUN
     rec = {"version": __version__,                 # which code wrote these rows, for bug reports
            "date": common.today().isoformat(), "started_at": common.now_iso(), "asked": count, "dry_run": dry_run,
-           "resume": resume, "steps": {}, "warnings": [], "written": 0, "held_back": 0, "built": 0}
+           "resume": resume, "steps": {}, "warnings": [], "written": 0, "held_back": 0, "built": 0, "left_out_by_ai": []}
+    ask = None                                     # the AI checks, when the settings are read and any is on
     path = common.data_dir("runs", "%s-%s%s.json" % (rec["date"], dt.datetime.now().strftime("%H%M%S"),
                                                       "-dry" if dry_run else ""))
 
@@ -306,6 +375,8 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
     def finish(stopped=""):
         if stopped:
             rec["stopped"] = stopped
+        if ask:
+            rec["ai_checks"] = ask.summary()
         if costs.unsaved():
             rec["warnings"].insert(0, "part of this run's spending could not be saved in data\\costs.json (another "
                                       "program holds the file, or the disk is full), so this month's count is too low")
@@ -333,6 +404,7 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
     key = common.read_key("places")
     if not key:
         return finish("no Google Places key (google-places-key.txt)")
+    ask = checks.make(s)
     common.say("Reading the list you already have")
     try:
         out = out or output_mod.make(s)
@@ -369,6 +441,7 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
     sweep.backfill_store_keys()                                 # once, for a database from an older version
     website.learn_shared_sites_from_store()                     # listing sites and builders (website.py says why)
     disc = {"warnings": rec["warnings"]}
+    want, spares = count, SPARE_PLACES if ask and ask.needs_spares else 1
     earlier = (saved or {}).get("place_ids") or []              # what the resumed run had found before it stopped
     if earlier:
         rec["written_earlier"] = known.count_written(list(db.get_places(earlier).values()))
@@ -379,6 +452,7 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
         cands = [store[pid] for pid in earlier if pid in store
                  and not known.match(pid, store[pid].get("phone_intl"), store[pid].get("name"),
                                      store[pid].get("street"))]
+        want = max(1, count - rec["written_earlier"])
         # The search step fills the month's counts and the squares left; a resumed run skips it, so read them here.
         # WHY: otherwise a resumed run reports "This month: 0 with reviews" after 50.
         disc.update(stop_reason="resumed: today's candidates reused, no new search", requests_this_run={},
@@ -391,9 +465,10 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
             store = db.get_places(earlier)
             done = sum(1 for pid in earlier if pid in store and known.match(
                 pid, store[pid].get("phone_intl"), store[pid].get("name"), store[pid].get("street")))
-            count = max(1, count - done)
+            count = want = max(1, count - done)
             rec["asked_after_earlier_attempts"] = count
-        cands = sweep.discover(s, key, known, count, disc)
+        cands = sweep.discover(s, key, known, count * spares, disc, fit=ask if ask and ask.is_gate else None)
+        rec["left_out_by_ai"] = disc.pop("left_out_by_ai", [])
         if not dry_run and cands:
             # A dry run's few candidates must not replace a stopped real run's list, which the next `--resume`
             # (or the next firing of the daily task) continues from.
@@ -411,13 +486,13 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
     short = cut_short(disc, len(cands), count)
 
     # 3. websites, reviews, free signals
-    common.say("Reading %s" % common.count(len(cands), "website"))
+    common.say("Reading %s" % common.count(min(want, len(cands)), "website"))
     t0 = time.time()
     rec["shared_sites"] = website.learn_shared_sites_from_store()   # again, with today's finds
     # The first part of each area name ("Scarborough" of "Scarborough, Toronto, ON"): the town check's fallback for
     # businesses with no town on Google (website.ownership says why).
     towns = [geo.town_of(a["name"]) for a in s["area"]["areas"] if a.get("name")]
-    sites, missed, online = read_sites(cands, towns, s)
+    cands, sites, missed, online = read_until_enough(cands, want, towns, s, ask, rec)
     step("websites", t0)
     if not online:
         # The steps after this one need the internet too. Nothing paid is lost: the places are saved, and the AI and
@@ -430,6 +505,9 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
     if missed:
         rec["warnings"].append("this PC's internet connection kept dropping, so %s could not be read; their rows say "
                                "so" % common.count(missed, "website"))
+    if not cands:
+        rec["discovery"]["stop_reason"] = "your AI checks left out every new place"
+        return finish(short)
     common.say("Screening the reviews")
     t0 = time.time()
     scr = screener.make(s)
@@ -452,7 +530,7 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
         fl = filters.flags(c, chains)
         if site.get("dropped"):
             fl.append(site["dropped"])
-        row["Flags"] = "; ".join(fl)
+        row["Flags"] = "; ".join(fl + add_ai_findings(row, site))
         rows.append(row)
 
     # 4. optional paid checks

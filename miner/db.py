@@ -267,6 +267,13 @@ def ids_to_check(category_keys, rules, size=5000):
             yield row[1]
 
 
+def verdicts(category_keys):
+    """[(place id, its last verdict)] of these categories' stored places, in an order that is mixed but never changes
+    (by id: Google's ids are random text)."""
+    q = "SELECT place_id, verdict FROM places WHERE category_key IN (%s) ORDER BY place_id" % _marks(category_keys)  # nosec B608
+    return [(row["place_id"], row["verdict"] or "") for row in connect().execute(q, list(category_keys))]
+
+
 def set_verdicts(items, rules):
     """`items` = [(place_id, verdict)]; '' = a candidate."""
     with transaction():

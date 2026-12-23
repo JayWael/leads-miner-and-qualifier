@@ -451,7 +451,7 @@ class WholeRun(HomeCase):
             exc.appended = 1
             raise exc
         {"check": lambda: wrap(known, "load", unreadable), "write": lambda: wrap(output.CsvOutput, "append", part),
-         "line": lambda: wrap(run, "read_sites", lambda real, c, t, s: ([None] * len(c), 1, False))}[where]()
+         "line": lambda: wrap(run, "read_sites", lambda real, c, t, s, ask: ([None] * len(c), 1, False))}[where]()
 
     def fire(self):
         import contextlib
@@ -529,13 +529,13 @@ class WholeRun(HomeCase):
 
     def test_a_dropped_connection_names_the_command_that_fits(self):
         real = run.read_sites
-        self.patch(run, "read_sites", lambda cands, towns, s: ([None] * len(cands), 1, False))
+        self.patch(run, "read_sites", lambda cands, towns, s, ask: ([None] * len(cands), 1, False))
         dry = run.run(count=2, dry_run=True, raw_settings=self.raw())["stopped"]
         self.assertIn("run the dry run again", dry)                      # it saved no list to resume
         self.assertNotIn("--resume", dry)
         self.assertIn("--resume", run.run(count=2, raw_settings=self.raw())["stopped"])
         # A line that came back but never held: the leads are written, and the report says what is missing.
-        self.patch(run, "read_sites", lambda cands, towns, s: (real(cands, towns, s)[0], 3, True))
+        self.patch(run, "read_sites", lambda cands, towns, s, ask: (real(cands, towns, s)[0], 3, True))
         rec = run.run(count=2, raw_settings=self.raw())
         self.assertGreater(rec["written"], 0)
         self.assertIn("3 websites could not be read", " ".join(rec["warnings"]))
@@ -810,7 +810,7 @@ class OneBadSite(HomeCase):
     def test_an_error_in_the_word_checks_blanks_that_cell_only(self):
         def broken(*a, **k):
             raise AttributeError("'int' object has no attribute 'lower'")
-        self.patch(run.website, "read_site", lambda c, fetch, area_towns: dict(
+        self.patch(run.website, "read_site", lambda c, fetch, area_towns, ask: dict(
             website.unread_site(c, ""), pages=1, email="info@x.example"))
         self.patch(run.signals, "website_cell", broken)
         site = run.read_and_check_site({"website": "https://x.example/"}, [], self.settings())
@@ -1054,7 +1054,7 @@ class Estimate(HomeCase):
              "google_cost_beyond_free_usd": 0, "apify_usd_per_month": 2.0, "apify_cap_usd": 1.0,
              "apify_free_credit_usd": 5.0, "apify_hiring_usd_per_month": 0, "apify_hiring_is_cap": False,
              "hiring_every_days": 7, "ai_calls_per_day": 5, "ai_screener": "gemini", "gemini_paid": False,
-             "squares_open_left": None, "searches_per_square": None}
+             "checks_on": 0, "squares_open_left": None, "searches_per_square": None}
         self.assertIn("around day 15 of the month", estimate.text(e))
         e["apify_cap_usd"] = 2.0
         self.assertNotIn("Your cap is lower", estimate.text(e))

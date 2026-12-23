@@ -156,7 +156,7 @@ class Choice(HomeCase):
         self.patch(common, "http_json", http)
 
     def test_the_check_names_the_chosen_screeners_key(self):
-        name = "OpenRouter key (AI screener Jev)"
+        name = "OpenRouter key (Jev)"
         self.write_settings(self.settings("jev", 1))
         found = {n: state for n, state, _ in preflight.checks()}
         self.assertEqual((found[name], "Gemini key (AI screener)" in found), ("MISSING", False))

@@ -205,6 +205,8 @@ def flags(rec, chains):
 
 def bucket(reason):
     """Group reasons for the run report: 'already known: ...' variants become one line."""
+    if reason.endswith("(AI check)"):               # the user's own words: never read as one of the rules below
+        return reason
     for prefix in ("already known", "name contains", "Google type", "chain", "outside your countries",
                    "outside your area", "not operating"):
         if reason.startswith(prefix):

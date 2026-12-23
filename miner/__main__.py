@@ -36,7 +36,7 @@ def _forget(place_id):
 
 
 def _status():
-    from . import costs, settings as settings_mod
+    from . import checks, costs, settings as settings_mod
     s = settings_mod.load()
     led = costs.load()
     from . import __version__
@@ -52,10 +52,13 @@ def _status():
         s["budgets"].get("apify_monthly_usd") or 0)))
     if s["signals"]["review_complaints"]["screener"] == "jev":
         print("AI screener (Jev) this month: $%.4f for %s (your budget $%.2f)" % (
-            costs.jev_spent(led), common.count(costs.jev_calls(led), "review"), float(s["budgets"]["jev_monthly_usd"])))
+            costs.jev_spent(led), common.count(costs.jev_calls(led), "question"), float(s["budgets"]["jev_monthly_usd"])))
     else:
         print("AI screener (Gemini) calls today: %d (cap %s)" % (costs.gemini_calls_today(led),
                                                                  s["budgets"]["gemini_daily_calls"]))
+    if checks.switched_on(s):
+        print("AI checks switched on: %s. Jev this month: $%.4f of your $%.2f budget" % (
+            ", ".join(checks.switched_on(s)), costs.jev_spent(led), float(s["budgets"]["jev_monthly_usd"])))
     from . import daily
     try:
         rec = common.load_json(daily.record_path(), None)
@@ -102,6 +105,11 @@ def parser():
     tc.add_argument("--area", required=True)
     tc.add_argument("--type", default="", help="a Google place type, for example restaurant")
     tc.add_argument("--query", default="", help="the search words, for example 'restaurant'")
+    tk = sub.add_parser("try-check", help="try one AI check on businesses already found, and compare it with your answers")
+    tk.add_argument("name", help="the check's name in settings.json, or: business")
+    tk.add_argument("--count", type=int, default=30, help="how many businesses (default 30)")
+    tk.add_argument("--left-out", action="store_true", help="try it on businesses the miner left out")
+    tk.add_argument("--fresh", action="store_true", help="take other businesses than last time")
     f = sub.add_parser("forget", help="let a held-back or skipped business be tried again")
     f.add_argument("place_id")
     sub.add_parser("status", help="this month's usage against your budgets")
@@ -151,6 +159,9 @@ def _command(args):
     if args.cmd == "try-category":
         from . import onboard
         return onboard.try_category(args.area, args.type, args.query)
+    if args.cmd == "try-check":
+        from . import try_check
+        return try_check.main(args.name, args.count, args.left_out, args.fresh)
     if args.cmd == "forget":
         return _forget(args.place_id)
     if args.cmd == "ui":

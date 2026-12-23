@@ -43,7 +43,7 @@ import json
 import math
 from collections import Counter
 
-from . import common, costs, db, filters, geo, leadnorm, places
+from . import checks, common, costs, db, filters, geo, jev, leadnorm, places
 
 ROOT_STEP = 0.1        # degrees; a root square is about 11 km tall
 MIN_STEP = 0.0025      # never split below about 280 m
@@ -240,8 +240,13 @@ def area_shapes(settings, sweep_state):
 def rules_key(settings, shapes):
     """A short fingerprint of everything filters.verdict depends on, apart from the known businesses and the chain
     counts (those are checked again for every candidate, see the header)."""
-    blob = json.dumps({"rules": filters.RULES_VERSION, "leads": settings["leads"],
-                       "countries": settings["area"]["country_codes"], "shapes": shapes}, sort_keys=True, default=str)
+    parts = {"rules": filters.RULES_VERSION, "leads": settings["leads"],
+             "countries": settings["area"]["country_codes"], "shapes": shapes}
+    # Only when an AI check can leave a place out: with the checks off, the key and every stored verdict stay as they were.
+    ai = checks.gate_rules(settings)
+    if ai:
+        parts["ai"] = ai
+    blob = json.dumps(parts, sort_keys=True, default=str)
     return hashlib.sha1(blob.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
 
 
@@ -286,6 +291,14 @@ def candidates_now(settings, known, report=None, sweep_state=None):
         report["not_candidates_by_reason"] = reasons(wanted, rules)
     full = db.get_places([e["place_id"] for e in found])
     return [full[e["place_id"]] for e in found if e["place_id"] in full]
+
+
+def turn_down(settings, items):
+    """Remember that an AI check left these places out: `items` = [(place id, reason)].
+
+    WHY A STORED VERDICT, NOT THE LEDGER: the ledger keeps a place out for good. A verdict lasts as long as the rules
+    it was made under (rules_key), so when the user changes the question, these places get a new chance."""
+    db.set_verdicts(items, rules_key(settings, area_shapes(settings, load_sweep(settings))))
 
 
 def reasons(wanted, rules):
@@ -413,8 +426,9 @@ class _Pool:
         return len(self.entries)
 
 
-def discover(settings, key, known, want, report, max_requests=None):
-    """Search squares until `want` new candidates exist. Returns the candidate records (at most `want`)."""
+def discover(settings, key, known, want, report, max_requests=None, fit=None):
+    """Search squares until `want` new candidates exist. Returns the candidate records (at most `want`).
+    `fit` = the AI checks (checks.Checks) when one of them can leave a place out."""
     today = common.today()
     budgets = settings["budgets"]
     max_requests = max_requests if max_requests is not None else int(budgets.get("places_per_run") or 120)
@@ -434,13 +448,22 @@ def discover(settings, key, known, want, report, max_requests=None):
                 db.save_area(area["name"], ainfo)
     pool = _Pool()
     state = {}
+    asked, misfits = set(), {}                          # places the AI checks were asked about; {place id: why not}
+
+    def take(entries):
+        """Into the pool, without the places an AI check has already left out in this run (the rules pass them again
+        when a square brings a neighbour, check_new)."""
+        back = [e["place_id"] for e in entries if e["place_id"] in misfits]
+        if back:
+            db.set_verdicts([(pid, misfits[pid]) for pid in back], state["rules"])
+        pool.add(e for e in entries if e["place_id"] not in misfits)
 
     def check_all():
         """Every stored place of the wanted categories that needs the rules (all of them after a rules change)."""
         state["shapes"] = area_shapes(settings, sweep)
         state["rules"] = rules_key(settings, state["shapes"])
         pool.clear()
-        pool.add(check(db.ids_to_check(wanted, state["rules"]), settings, known, state["shapes"], state["rules"]))
+        take(check(db.ids_to_check(wanted, state["rules"]), settings, known, state["shapes"], state["rules"]))
 
     def check_new(recs):
         """The rules for the places one square brought, and for the candidates sharing a name or website with
@@ -451,7 +474,7 @@ def discover(settings, key, known, want, report, max_requests=None):
         for pid in affected:
             pool.drop(pid)
         ids = list(dict.fromkeys([r["place_id"] for r in recs] + affected))
-        pool.add(check(ids, settings, known, state["shapes"], state["rules"]))
+        take(check(ids, settings, known, state["shapes"], state["rules"]))
 
     check_all()
     report["candidates_before_search"] = len(pool)
@@ -597,10 +620,40 @@ def discover(settings, key, known, want, report, max_requests=None):
                         check_new(recs)
                 summary["squares_open_now"] = sum(len(open_squares(r, squares, today, shape)) for r in roots_for(vp))
 
-    # Every category gets its share first, then any category fills what is left (one ran out of places, say).
-    search_pass(lambda ck: pool.per_cat[ck] >= per_cat)
-    if not stop and len(pool) < want:
-        search_pass(lambda ck: len(pool) >= want)
+    def search():
+        """Every category gets its share first, then any category fills what is left (one ran out of places, say)."""
+        search_pass(lambda ck: pool.per_cat[ck] >= per_cat)
+        if not stop and len(pool) < want:
+            search_pass(lambda ck: len(pool) >= want)
+
+    def ask_who_fits():
+        """Ask the AI checks about the places this run would take, and drop those that do not fit. False when there was
+        nobody new to ask."""
+        ids = [e["place_id"] for e in mixed(list(pool.entries.values()), settings)[:want] if e["place_id"] not in asked]
+        if not ids:
+            return False
+        common.say("Asking Jev which of %s fit" % common.count(len(ids), "new place"))
+        asked.update(ids)
+        for i in range(0, len(ids), CHECK_CHUNK):
+            recs = list(db.get_places(ids[i:i + CHECK_CHUNK]).values())
+            why = common.map_with_deadline(fit.turn_down, recs, jev.WORKERS, 60, lambda r: "")
+            out = {r["place_id"]: w for r, w in zip(recs, why) if w}
+            misfits.update(out)
+            db.set_verdicts(list(out.items()), state["rules"])
+            left_out.extend({"name": r["name"], "why": out[r["place_id"]]} for r in recs if r["place_id"] in out)
+            for pid in out:
+                pool.drop(pid)
+        return True
+
+    # WHY ASKED HERE AND AGAIN: a place left out is replaced by the next one, searching further when the pool is short, so
+    # the run still brings the number of leads the user asked for, and all of them fit.
+    left_out = []
+    search()
+    while fit and ask_who_fits():
+        if not stop and len(pool) < want:
+            search()
+    if fit:
+        report["left_out_by_ai"] = left_out
     report["not_candidates_by_reason"] = reasons(wanted, state["rules"])
     ordered = mixed(list(pool.entries.values()), settings)
     open_left = squares_open(settings, sweep, today)

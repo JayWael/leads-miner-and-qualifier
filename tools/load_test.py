@@ -13,7 +13,8 @@ What it cannot check: how fast the real services answer, and their limits. The c
 It runs in a temporary folder and deletes it afterwards; nothing in this folder's data/ is touched.
 
 Options: --leads N (the run's size), --stored N (places already in the database from earlier runs), --rows N (rows
-already in the output), --output csv|excel|sheet, --latency SECONDS, --workers N (website readers). Run heavy
+already in the output), --output csv|excel|sheet, --latency SECONDS, --workers N (website readers), --checks (every AI
+check on, one business in four does not fit; the spending record is really written for each answer). Run heavy
 sizes one at a time: a 10,000-lead run with a big store takes a few minutes and a few hundred MB of memory.
 """
 import argparse
@@ -72,7 +73,24 @@ def fake_place(n, lat, lng):
     }
 
 
-def settings_for(leads, output_kind, workers):
+OWN_CHECK = {"name": "Takes groups", "on": True, "looks_at": "website", "words": ["book"], "question": "Does it take groups?",
+             "answers": {"no": "Nothing says so. Not when groups are named.", "yes": "It takes groups. Not when only tables are named."},
+             "do": {"yes": "leave_out"}}
+
+
+def fake_jev(url, body=None, on_answer=None, **kw):
+    """Every fourth business is a chain; every eighth of the others is left out by the check that reads its website."""
+    n = int(body["state"].split("Test Bistro ")[1].split("\n")[0])
+    answers = {}
+    for i, q in body["questions"].items():
+        hit = ("looking for businesses" in q["instructions"] and n % 4 == 0) or (q["instructions"] == OWN_CHECK["question"].rstrip(
+            ". ") + "." and n % 8 == 1)
+        answers[i] = {"choice": "2" if hit else "1", "confidence": 0.95}
+    on_answer()
+    return {"answers": answers, "usage": {"cost": 0.00002}}
+
+
+def settings_for(leads, output_kind, workers, checks_on=False):
     return {
         "onboarding_complete": True,
         "offer": {"what": "kitchen deep cleaning", "buyers": "restaurants", "problem": "a dirty kitchen"},
@@ -84,7 +102,8 @@ def settings_for(leads, output_kind, workers):
                                           "keywords": ["filthy", "sticky", "grease"]},
                     "website": {"on": True, "checks": []}},
         "budgets": {"places_monthly": {"atmosphere": 10 ** 7, "enterprise": 0, "pro": 10 ** 7},
-                    "places_per_run": 10 ** 6, "gemini_daily_calls": 0, "gemini_per_minute": 6000},
+                    "places_per_run": 10 ** 6, "gemini_daily_calls": 0, "gemini_per_minute": 6000, "jev_monthly_usd": 100},
+        "checks": {**{n: checks_on for n in ("business", "category", "website", "email")}, "own": [OWN_CHECK] if checks_on else []},
         "speed": {"website_workers": workers},
         "output": {"kind": output_kind},
     }
@@ -98,17 +117,18 @@ def main(argv=None):
     ap.add_argument("--output", choices=("csv", "excel", "sheet"), default="csv")
     ap.add_argument("--latency", type=float, default=0.0)
     ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--checks", action="store_true")
     args = ap.parse_args(argv)
 
     home = tempfile.mkdtemp(prefix="leadminer-load-")
     os.environ["LEADMINER_HOME"] = home
     from miner import common, db, filters, leadnorm, output, places, run, screener, sweep, website
     try:
-        for name in ("places", "gemini"):
+        for name in ("places", "gemini", "openrouter"):
             with open(os.path.join(home, common.KEY_FILES[name]), "w", encoding="utf-8") as fh:
                 fh.write("load-test-not-a-key")
         with open(os.path.join(home, "settings.json"), "w", encoding="utf-8") as fh:
-            json.dump(settings_for(args.leads, args.output, args.workers), fh)
+            json.dump(settings_for(args.leads, args.output, args.workers, args.checks), fh)
         t0 = time.time()
         counter = {"n": 0}
 
@@ -140,6 +160,7 @@ def main(argv=None):
         website.mx_status = lambda domain, cache=None: "ok"
         website.allowed_by_robots = lambda url, cache=None: True
         screener.Screener = FastScreener
+        common.http_json = fake_jev                # nothing else in this run asks through it
 
         out = None
         if args.output == "sheet":
@@ -195,7 +216,8 @@ def main(argv=None):
             "stored_before": args.stored, "rows_before": args.rows, "output": args.output,
             "web_latency_s": args.latency, "website_workers": args.workers,
             "setup_seconds": round(setup_s, 1), "run_seconds": round(total, 1), "steps_seconds": rec.get("steps"),
-            "ai_calls": rec.get("ai_calls"), "places_in_database": db.count_places(),
+            "ai_calls": rec.get("ai_calls"), "left_out_by_ai": len(rec.get("left_out_by_ai") or []),
+            "ai_check_questions": (rec.get("ai_checks") or {}).get("requests", 0), "places_in_database": db.count_places(),
             "peak_memory_mb": peak_memory_mb(), "peak_memory_mb_during_setup": setup_peak,
         }
         print(json.dumps(result, indent=1))

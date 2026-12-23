@@ -16,7 +16,8 @@ A finished example: [settings.example.json](../settings.example.json).
 | Field | Meaning |
 |---|---|
 | `what` | What they sell, in a sentence or two. For Claude's reference only. |
-| `buyers` | Which kind of business buys it. For Claude's reference only. |
+| `buyers` | The ideal customer in their own words. The AI check `checks.business` uses this sentence as it is. |
+| `not_buyers` | The kinds of place inside the categories that they do not want, named plainly ("yoga studios"). For the same check; empty = none. |
 | `problem` | The problem it fixes, as customers would notice it. Copied into `signals.review_complaints.problem`. |
 
 ## `area`: where to search
@@ -104,6 +105,20 @@ All of these are applied before anything costs money.
 | `hiring.every_days` | Search the job board at most this often; matches in between use the last search. | `7` |
 | `hiring.max_jobs_per_title` | Most job ads read per title. | `50` |
 
+## `checks`: questions an AI answers about each business
+
+Optional, and all off until the user says yes. Jev answers them (the paid decision model, through OpenRouter), so they need
+its key and `budgets.jev_monthly_usd`, whichever AI screens the reviews. When Jev cannot answer, the plain rules decide.
+[IDEAL-CUSTOMER.md](IDEAL-CUSTOMER.md) says which to use when, and how to write and try one.
+
+| Field | Meaning | Default |
+|---|---|---|
+| `business` | Is it one of the kinds of business the user wants? Leaves out big chains (not with `leads.chain_min_places` = 0), public bodies, other kinds, and the ones in `offer.not_buyers`, before anything else is read. The next place takes the seat. | `false` |
+| `category` | Which of the categories is it really? Corrects the *Category* column. | `false` |
+| `website` | Is the website on its Google listing its own? Lets go of a directory's page, a dead address or another business's site, and keeps a right one the rules doubted. | `false` |
+| `email` | Is the email its own? Refuses another company's (the web designer's, say). A head office's or another branch's is used when there is nothing better, and *Email Source* says so. | `false` |
+| `own` | The user's own checks: a list of `{"name", "on", "looks_at", "words", "question", "answers", "do", "sure"}`. A sign or a note ends in "(AI check)". | `[]` |
+
 ## `budgets`: the spending locks
 
 Google's free allowances reset at midnight US Pacific time, so the monthly and daily counts here follow that clock,
@@ -116,7 +131,7 @@ not the PC's.
 | `places_monthly.pro` | Area lookups and onboarding's category tests. 5,000 free. | `4500` |
 | `places_per_run` | Most Google searches in one run. | `120` |
 | `apify_monthly_usd` | Most Apify dollars a month. `0` = nothing paid runs. | `0` |
-| `jev_monthly_usd` | Most dollars a month for the screener `jev`. When it is used up, the review cells stay blank until the next month. | `0` |
+| `jev_monthly_usd` | Most dollars a month for everything Jev is asked: the screener `jev` and the AI checks. When it is used up, the review cells stay blank and the rules decide alone until the next month. | `0` |
 | `gemini_daily_calls` | Most AI requests a day. The free tier allows 500; past that the key needs billing turned on in Google AI Studio. | `300` |
 | `gemini_per_minute` | AI requests a minute. 13 stays under the free tier's 15. With billing on, Google's rate-limits page gives the key's limit; above about 20 the screener sends several batches at once, because each answer takes a few seconds. | `13` |
 

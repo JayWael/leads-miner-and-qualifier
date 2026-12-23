@@ -624,10 +624,11 @@ function calculator() {
         h("tbody", {},
           row("Google searches", num(p.needs.google) + " a month", num(limits.google || 0), g, p.usd.google ? usd(p.usd.google) : free),
           r ? row("Of them in one run", num(p.needs.run), num(limits.run), true, "") : null,
-          sums.screener === "jev" ? row("AI screener (Jev)", cents(p.needs.ai), usd(limits.ai), p.short.includes("ai"), cents(p.usd.ai))
+          sums.screener === "jev" ? row("AI (Jev)", cents(p.needs.ai), usd(limits.ai), p.short.includes("ai"), cents(p.usd.ai))
             : row("AI calls (Gemini)", num(p.needs.ai) + " a day", num(limits.ai || 0), p.short.includes("ai"), p.usd.ai ? usd(p.usd.ai) : free),
+          sums.checks ? row("AI checks (Jev)", cents(p.needs.checks), usd(limits.checks), p.short.includes("checks"), cents(p.needs.checks)) : null,
           p.needs.apify ? row("Paid checks", usd(p.needs.apify), usd(limits.apify || 0), p.short.includes("apify"), usd(p.usd.apify)) : null),
-        h("tfoot", {}, h("tr", {}, h("th", {scope: "row"}, "Total"), h("td", {}, p.usd.total ? "about " + (p.usd.lead < .01 ? (p.usd.lead * 100).toFixed(1) + " cents" : usd(p.usd.lead)) + " a lead" : ""), sums.now ? h("td", {}) : null, h("td", {}, p.usd.total ? usd(p.usd.total) : free)))),
+        h("tfoot", {}, h("tr", {}, h("th", {scope: "row"}, "Total"), h("td", {}, p.usd.total ? (p.usd.lead < .001 ? "under 0.1 cents" : "about " + (p.usd.lead < .01 ? (p.usd.lead * 100).toFixed(1) + " cents" : usd(p.usd.lead))) + " a lead" : ""), sums.now ? h("td", {}) : null, h("td", {}, p.usd.total ? usd(p.usd.total) : free)))),
       h("p", {class: "small muted"}, "Each run takes about " + span(Math.max(1, p.minutes)) + (p.fits_day ? "" : ", too long for one run a day: split it over two times") + "."
         + (land && land.left && sums.now ? " Your area lasts about " + many(Math.max(1, Math.floor(land.left * sums.per_square / p.needs.run)), "run") + " at this pace." : "")
         + " Counted for " + sums.days + " runs a month, with " + (sums.measured ? "the numbers of your own last search." : "typical numbers; your own trial run makes them yours." + (sums.now ? "" : " You also need a paid Claude plan, for Claude Code."))
@@ -729,8 +730,8 @@ function connections(s) {
     : [[s.keys.places, "Google key", s.keys.places ? "Saved on this PC" : "Missing"], [s.keys.ai, "AI key", s.keys.ai ? "Saved on this PC" : "Missing"]];
   return h("section", {}, h("h3", {}, "Connections", h("button", {id: "check", type: "button", class: "link", disabled: wait, onclick: check}, icon("again", wait ? "spin" : ""), wait ? "Testing" : "Test them")),
     h("ul", {class: "states"}, rows.map(([good, name, note]) => h("li", {class: good ? null : "hot-text"}, icon(good ? "check" : "info"), h("div", {}, h("b", {}, name), note ? h("p", {}, note) : null)))),
-    u.problem ? null : u.screener === "jev" ? [h("p", {class: "used"}, (u.jev ? cents(u.jev) : usd(0)) + " of " + usd(u.jev_cap) + " for the AI screener used this month"), meter(u.jev, u.jev_cap)]
-      : [h("p", {class: "used"}, num(u.ai) + " of " + num(u.ai_cap) + " AI calls used today"), meter(u.ai, u.ai_cap)],
+    u.problem || u.screener === "jev" ? null : [h("p", {class: "used"}, num(u.ai) + " of " + num(u.ai_cap) + " AI calls used today"), meter(u.ai, u.ai_cap)],
+    u.problem || !u.asks_jev ? null : [h("p", {class: "used"}, (u.jev ? cents(u.jev) : usd(0)) + " of " + usd(u.jev_cap) + " for the AI (Jev) used this month"), meter(u.jev, u.jev_cap)],
     u.problem || !u.apify_cap ? null : [h("p", {class: "used"}, usd(u.apify) + " of " + usd(u.apify_cap) + " for paid checks used this month"), meter(u.apify, u.apify_cap)]);
 }
 
@@ -749,7 +750,7 @@ function home(s) {
     leads.length ? h("section", {class: "leads"}, list(leads, now, s.trial.length ? "This trial, not saved" : ""), sheet(leads[now], now, leads.length, s.words))
       : h("section", {class: "leads"}, h("div", {}, h("h2", {}, "Your next leads show up here"), h("p", {class: "muted"}, "Each one comes with the reason to call. Older leads are in your " + LIST[s.output] + "."))),
     sums ? calculator() : null, measured(h("div", {class: "machine"}, connections(s),
-      h("section", {}, h("h3", {}, "Change what it looks for"), h("p", {class: "small muted"}, "Another area, another kind of business, other signs, another time: open this folder in Claude Code and say it in your own words."),
+      h("section", {}, h("h3", {}, "Change what it looks for"), h("p", {class: "small muted"}, "Another area, another kind of business, other signs, another time: open this folder in Claude Code and say it in your own words. Or say which leads were good and which were not: it uses that to bring you more of the good ones."),
         field("folder", "folder", s.folder, "Copy")))),
     h("footer", {}, "Version " + s.version + ". Your keys stay on this PC."));
   inSight(now, seen);

@@ -18,7 +18,9 @@ stranger could undo by mistake, add it.
 | **Every trade, country and language, with nothing built in.** | The user's answers in onboarding supply the trade, the area, the words and the problem. A helpful default for one trade ("dealers are not repair shops") is a wrong rule for every other one. |
 | **It runs on the user's own PC with the user's own keys.** | No server means no monthly cost, no one else holding their list, and nothing for the author to keep running or to leak. |
 | **Setup is a conversation with Claude Code, not a form.** | The questions depend on the answers, and each answer is tested against Google before the next one. A form cannot do that, and a wrong area or category is only seen when real businesses come back. |
-| **The daily run has no AI agent in it.** | It makes no decision that needs one. An agent adds cost, and it improvises when something looks odd. The only AI is the review screener, which picks from a fixed list. |
+| **The daily run has no AI agent in it.** | It makes no decision that needs one. An agent adds cost, and it improvises when something looks odd. The AI in it (the review screener and the optional checks) only picks from a fixed list of answers. |
+| **Four AI checks are built in, and every other one is the user's own, as data in their settings.** | Whether a business fits, which kind it is, whose website and whose email it is: these are the same question in every trade. "Takes group bookings" is not. Nobody can build a check for every trade, so the user's agent writes them (IDEAL-CUSTOMER.md), and an update cannot break them because they are not code. |
+| **The AI checks use Jev, also when Gemini screens the reviews.** | They pick one answer from a list for one business at a time, thousands of times: that is what Jev is made for. On Gemini's free tier they would use up the 500 requests a day that the reviews need. |
 | **Two AI screeners, and the user picks one: Gemini or Jev.** | Gemini is free, so nobody has to pay to start: it is the default. Jev costs cents a month, has no daily limit, and is several times cheaper than Gemini once Gemini's free requests run out. Both do one job behind one function (`screener.make`), so the rest of the miner does not know which one it is. A third one needs a better reason than "it is new". |
 | **It runs every day of the week unless the user wants fewer.** | Nothing in the work depends on a weekday. New setups start with all seven. |
 | **Windows only, for now.** | Only the scheduler, the double-click file and the Notepad steps are Windows-specific (ROADMAP, "Later"). |
@@ -43,6 +45,9 @@ stranger could undo by mistake, add it.
 - **A paid run that may have started is counted at the most it can cost.** Counting it at zero would let the cap through
   twice.
 
+- **The AI checks are off after an update and in a new setup.** They cost money, however little, and one of them leaves
+  businesses out. Both need a yes.
+
 **Rows**
 
 - **Blank is not "no" and not 0.** Blank means nobody could check. Filling blanks with "No" or 0 looks tidier and hides
@@ -51,6 +56,13 @@ stranger could undo by mistake, add it.
 - **A business that was checked but not written (`built`) is *not* remembered as known**, so the next run picks it up.
 - **Places outside the area are stored, and never become leads.** They were paid for already; if the user widens the area
   they are there.
+- **A business an AI check left out is not remembered for good.** It is a stored verdict and not in the ledger, tied to the
+  wording of the question (`checks.gate_rules`, part of `sweep.rules_key`). So a changed question gives it a new chance, and
+  the same question never pays for it twice.
+- **An AI check that is not sure changes nothing.** Below its bar the plain rules decide, exactly as without Jev. The same goes
+  for Jev being down, out of budget or without a key.
+- **"(AI check)" ends every reason, sign and note that comes from Jev.** The user must be able to tell a fact from an opinion.
+- **A page that shows the business's phone number is never asked about.** It is proof, and it settles two websites in three.
 - **A second listing with the same phone is a warning, not a fault.** Counted as a fault, one copy in a batch of four
   refuses the three good rows.
 
@@ -82,6 +94,10 @@ stranger could undo by mistake, add it.
 | A fixed list of directory sites | No list holds every country's portals | The list, plus: a site that 3 unrelated businesses share is a portal |
 | Dropping a website when its text has gambling words | A dentist's "book your slot" page matches | Three hits, of at least two different words, on a page not proven to be theirs |
 | Trying http when https was refused | An internet provider's notice page can answer in the site's place | A refusal is believed |
+| Asking Jev whether a business "is a good lead" | It has to guess what good means. It is asked what the business is, and the settings say what to do with that | Named answers: a big chain, a public body, another kind, not wanted |
+| A yes or no question about a website or an email | Everything in between is forced into one of the two | An answer for each near miss (a head office, another branch, the site's maker) and "unclear" |
+| Letting Jev compare phone numbers and towns by itself | It is unreliable with numbers | The code checks, and tells it the result in a sentence |
+| Finding the best email with Jev among all on the page | The rules' order is right nearly always | Jev is asked about the first three in that order, and the first that is the business's own wins |
 | Several reviews in one request to Jev | It reads one text at a time | One review a request, 8 requests side by side, two questions in each |
 | Asking the AI to quote the review | A model can "quote" words nobody wrote | It returns a sentence number; the quote is our copy |
 | One list per search, with flags, for `--resume` | A run typed by hand and the daily run took over each other's list | One record a day, owned by the last run started (rule 16) |
@@ -105,6 +121,8 @@ stranger could undo by mistake, add it.
 | A price in `costs.py`, or a typical number in `calculator.py` | The README's cost table | `test_repo.py` |
 | The batch size of the paid checks, the task's 12 hours, Google Cloud's daily 150 | The calculator's copy, and the onboarding page that names 150 | `test_repo.py` |
 | `jev.MODEL`, `screener.MODELS`, or the wording of a question to either | Measure both screeners again on reviews that were read and sorted first; the maker of Jev says answers can shift between versions | **None. Remember it.** |
+| The wording of a built-in AI check, its answers or its bar (`checks.py`) | Measure it again (part 6) on real businesses that were sorted first | **None. Remember it.** |
+| A field of a check of the user's own | `checks.problems`, SETTINGS.md, and the example in IDEAL-CUSTOMER.md | `test_checks.py` reads the example |
 | The database's tables | A step in `db.py` that upgrades an older file (`user_version`) | `test_db.py` |
 | `Code.gs` | Its `VERSION`, so `check` tells users to update the copy in their sheet | **None. Remember it.** |
 | The version in `miner/__init__.py` | The newest entry in `CHANGELOG.md` | `tools/audit.py` |
@@ -182,6 +200,27 @@ out the reviews that Claude had marked as debatable.
 - **Cost for each review:** Gemini 223 tokens in and 31 out, $0.00014 on a paid key. Jev 982 tokens, $0.00004.
 - **Time:** Jev 0.6 seconds a request and it answered all of about 3,000. Gemini 2.7 seconds for 8 reviews, and its free
   service stopped answering for several minutes twice that afternoon.
+
+**How well the AI checks work, measured 23 December 2026 with Jev 1.16.** Real businesses from seven trial runs in six
+countries: hotels in Milan, gyms and yoga studios in Valencia (twice) and Dublin, shops in Utrecht, dentists in Columbus,
+guest houses in Edinburgh. Claude sorted them first, one by one, and marked the ones that could go either way.
+
+| Check | Asked about | What it got right | What it got wrong |
+|---|---|---|---|
+| `business`, bar 0.7 | 572 places that had passed the free rules | Left out 44 of the 68 clear misfits (chains, public bodies, other kinds) | None of the 378 wanted ones left out; 4 of the 126 debatable ones |
+| `not_buyers`, bar 0.6 | 86 gyms with "yoga studios" not wanted; 130 hotels with "bed and breakfasts and guest houses" not wanted | 32 of 42; 26 of 32 | 2 of 44 left out wrongly; 0 of 98 |
+| `category`, bar 0.7 | 527 places from runs with two categories or more | It corrected 19, and all 19 were right or at least as good: 14 general dentists that had come up under orthodontists, 3 gyms under CrossFit | Leaves the doubtful ones as they were |
+| `website`, bar 0.7 to let go, 0.9 to bring back | 424 pages; 289 showed the phone number, so 135 were asked about | Let go 6 of the 9 wrong pages that the rules kept; brought back 6 of the 8 right ones that the rules had dropped | No right page let go. Given 111 pages of a business with the same name in another town, it kept 3 |
+| `email`, bar 0.7 | 329 addresses | Refused web designers, platforms and other companies; found a hotel's own address behind its group's | Kept 2 of another company; refused 1 that may have been the owner's |
+
+- **How long the description of the customer is does not matter.** The onboarding asks for a few sentences. On 448 of the places,
+  five sentences full of things no listing shows (members, staff, prices) left out 34 of the 48 misfits and none of the 307
+  wanted ones; one short sentence left out 31, and 1 wanted one. The same question asked twice differs that much too.
+- **Why 0.7 for most:** at 0.6 the business check found 3 more misfits and lost the first wanted one. A lost lead is never
+  seen, so the bar stays where none was lost. `not_buyers` has its own, lower one: with one more answer on the list, Jev is
+  less sure of each.
+- **Why 0.9 to bring a website back:** a wrong website in a row is worse than none.
+- **Cost and time:** $0.00001 to $0.00002 a question (twice that from 1 January 2027), 0.6 seconds each, eight at a time.
 
 ## 7. How to change it without going in circles
 

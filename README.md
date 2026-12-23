@@ -27,7 +27,7 @@ It runs on your own Windows PC, with your own free Google keys. Your own [Claude
 sets it up with you: it asks plain questions, a few at a time, tests your answers against Google, shows you a dry
 run, and only then makes the first real run. No subscription, no shared lead database.
 
-> **Status: version 0.4.** Every part has automated tests that run offline, on GitHub,
+> **Status: version 0.5.** Every part has automated tests that run offline, on GitHub,
 > for every change. Before release it was run live, from onboarding to the daily email, for different trades in
 > several countries. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -40,6 +40,7 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 | **Never the same business twice** | It remembers every business it has seen and every one already in your sheet. | Your list grows only with new names, and no business is bought or checked twice. |
 | **Yours, on your PC** | Your keys, your sheet, your data. Nothing is sent to us: there is no server of ours. | No vendor holds your list, and no competitor buys the same one. |
 | **Free to start, honest about cost** | Free up to about 140 leads a day, seven days a week. Before anything paid, it measures a dry run in your area and shows the monthly cost and the most its limits allow. Every paid service has a hard cap. | No surprise bills. |
+| **Aimed at your ideal customer** | You say who you want and who you don't. Optional AI checks leave out big chains, public places and the kinds you named, and the next business takes the seat. Your own AI agent can add checks for your trade, try them on real businesses first, and tune them with you each week. | More of each day's list is worth a call, and it gets better the longer you use it. |
 | **Any trade, any country, any language** | Tested on real businesses in 12 countries and 8 languages (English, German, French, Spanish, Italian, Dutch, Japanese, Arabic). | It fits your niche, not a template. |
 | **A page to call from** | One lead at a time: the number to call, the customer's own words, the signs found. One button gets more leads, one switch turns the daily run on or off. | No spreadsheet skills needed to start calling. |
 | **Set up by talking** | Claude Code asks plain questions, tests your answers against Google, shows a dry run, then starts the daily runs. | No settings files, no code. |
@@ -81,6 +82,7 @@ by default.
 | Google Places API | Finding businesses, their phone, website, hours and up to 5 reviews | **Free for 1,000 searches a month.** One search returns up to 20 businesses. The miner stops at 950 by default. Google asks for a billing account (a card) even for free use; you can also set a daily limit in Google Cloud as a second lock. |
 | **The AI that screens the reviews**, your choice: Gemini | Sorts each review by the problem you fix | **Free key, no card**, up to 500 requests a day (about 3,000 leads). Above that Google needs billing: about $0.14 per 1,000 reviews. |
 | or Jev (TypeSafe's decision model, through OpenRouter) | The same job | **Paid, cents a month:** about $0.04 per 1,000 reviews, from credit you buy first ($5 is the usual start, plus a small fee). No daily limit. Off unless you choose it and set a monthly cap. |
+| AI checks (optional) | Jev also checks each business: is it the kind you want, is the website its own, whose email is it | About $0.08 per 1,000 leads for all four, from the same credit. Off unless you turn them on and set a monthly cap. |
 | Apify (optional) | Searching *all* of a business's reviews for your keywords, Google and Facebook ads, job ads | Free plan: $5 of credit a month. Off unless you turn it on and set a monthly cap. |
 | Google Sheets + Apps Script | Your lead list and the daily email | Free. |
 
@@ -161,7 +163,9 @@ this PC can reach:
    checked again. After 120 days a square is searched once more to catch new businesses; that costs one search like
    any other, and the places already known in it are skipped at no extra cost.
 2. **Free filters first.** Closed businesses, places outside your country, no phone number, too few reviews,
-   chains, names you excluded, and every business already in your sheet are dropped before anything else is spent.
+   chains, names you excluded, and every business already in your sheet are dropped before anything else is spent. If you
+   turned on the AI check for your ideal customer, Jev is then asked what each business left is, and one that does not fit
+   makes room for the next.
 3. **The business's own website.** Its email (only one printed on its own pages), its Facebook page, and your
    website checks (for example "no online booking"). Pages that belong to someone else are dropped: a same-named
    business in another town, a domain taken over by a casino, an internet provider's notice page.
@@ -191,6 +195,8 @@ your sheet, so with the Excel or CSV file there is none; each day's result is in
   - **Google Places**: your search words and map squares.
   - **Gemini, or OpenRouter for Jev** (the one you chose): the text of the reviews to screen, with the problem you
     described. On Gemini's free tier Google may use what is sent to improve its products; OpenRouter does not train on it.
+  - **OpenRouter for Jev, for the AI checks you turn on**: what Google lists about a business, a part of its website, and
+    your own words for the customers you look for.
   - **Apify** (only for the checks you turn on): Google place IDs with your review keywords, website addresses
     (Google ads), Facebook page addresses (Facebook ads), or your job titles and area (job ads).
   - **The businesses' own websites**: the miner reads a few pages of each, like a visitor, from your internet
@@ -238,10 +244,27 @@ Claude runs these for you; they are listed so you can see there is nothing hidde
 | `python -m miner sheet-setup` | Connects your Google Sheet (onboarding). |
 | `python -m miner try-area "<place>"` | Shows how Google understands an area name (onboarding; free). |
 | `python -m miner try-category --area "<place>" --type <type> --query "<words>"` | Shows what one category finds in a small square of the area (onboarding; free). |
+| `python -m miner try-check "<name>"` (`--count 30`, `--left-out`, `--fresh`) | Tries one AI check on businesses already found and compares its answers with yours. Writes nothing to your list. Costs a fraction of a cent. |
 | `python -m miner forget <place id>` | Lets a held-back or skipped business be tried again. |
 
 (Use `.venv\Scripts\python.exe` in place of `python`.) `python -m miner --version` shows which version you have;
 put it in any bug report.
+
+## More of the right businesses
+
+The miner finds businesses in your trade. Which of them are worth a call for **you** is something only you know, so this part
+is a conversation too. Tell your agent once a week which leads were good and which were not. It then:
+
+1. **Writes your ideal customer down**, in your words, and keeps a log of what it changed for it.
+2. **Turns on the AI checks that help** (after your yes): is this the kind of business you want or a big chain, which kind is
+   it, is the website its own, is the email its own. In a test on 572 real places the first one left out 44 of the 68 that did
+   not fit, and none of the 378 that did.
+3. **Adds checks for your trade.** "Can customers book online?", "Is it open to the public?": a question, its answers, and
+   what each one does, in your settings and without code. It tries them on real businesses from your area before they count.
+4. **Looks at what was left out**, so that no rule quietly costs you good customers.
+
+The guide it follows is [docs/IDEAL-CUSTOMER.md](docs/IDEAL-CUSTOMER.md). It is written for Claude Code, Codex or any other
+agent that can work in a folder ([AGENTS.md](AGENTS.md) points them to it).
 
 ## Updating
 

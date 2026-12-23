@@ -39,16 +39,16 @@ def checks():
         ok, msg = places.probe_key(key, (s["area"]["country_codes"] or [""])[0])
         add("Google Places key", "READY" if ok else "BROKEN", msg)
 
-    # The chosen screener's key always gets a line. The other one's only when it is there: in onboarding a key is
-    # made before settings.json says which screener it is for.
+    # The chosen screener's key always gets a line, and Jev's when the AI checks need it. Another one only when it is
+    # there: in onboarding a key is made before settings.json says what it is for.
     chosen = s["signals"]["review_complaints"]["screener"]
     lost = "the review signal stays blank (not checked) without it"
     okey = common.read_key("openrouter")
     if okey:
         ok, msg = jev.check_key(okey)
-        add("OpenRouter key (AI screener Jev)", "READY" if ok else "BROKEN", msg)
-    elif chosen == "jev":
-        add("OpenRouter key (AI screener Jev)", "MISSING", lost)
+        add("OpenRouter key (Jev)", "READY" if ok else "BROKEN", msg)
+    elif settings_mod.uses_jev(s):
+        add("OpenRouter key (Jev)", "MISSING", lost if chosen == "jev" else "the AI checks are not asked without it")
     gkey = common.read_key("gemini")
     if not gkey:
         if chosen != "jev":

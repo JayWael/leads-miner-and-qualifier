@@ -24,7 +24,7 @@ Say, in your own words and briefly:
   with the reasons (a matching complaint in their reviews, no website, and so on).
 - What it costs: nothing inside Google's and Gemini's free allowances, which the miner is built to stay inside.
   Google asks for a card on file even for the free use. Two things are optional and paid: Apify, beyond $5 a month,
-  and Jev, another AI for the reviews, at cents a month.
+  and Jev, an AI that can screen the reviews and check each business, at cents a month.
 - How long setup takes: 30 to 45 minutes, most of it making two keys.
 - That keys never go into the chat: Notepad opens, they paste there.
 
@@ -39,7 +39,16 @@ Ask:
 3. What problem does it fix for them, as their customers would notice it? (For example: "mice or cockroaches seen
    in the dining room", "long queue at the till", "dirty changing rooms".)
 
-Write down: `offer.what`, `offer.buyers`, `offer.problem`. Turn the third answer into
+Then, about the ideal customer, because everything after this is aimed at it:
+
+4. Think of your best customer, or the one you would love to have: what kind of place is it, how big, who decides there?
+5. Which businesses of that kind are a waste of a call for you? (For example: big chains, hotel gyms, places without a
+   kitchen.)
+
+Write down: `offer.what`, `offer.buyers` (answers 2 and 4, in their own words, two or three sentences),
+`offer.not_buyers` (the kinds in answer 5, named plainly) and `offer.problem`. Start `data\ideal-customer.md` with it, as
+[docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md) part 1 says: you will work from that file long after the setup. Turn the
+third answer into
 `signals.review_complaints.problem`: one sentence, phrased as something a customer would see or experience, because
 the AI will look for it in reviews. If what they sell is not something customers would ever mention in a review
 (for example accounting software), say so, and plan to turn the review signal off in stage 4.
@@ -55,8 +64,8 @@ need:
   only. Leave it empty if no type fits; then the search words alone decide.
 - `query`: the search words, **in the language people use in that country** ("restaurante" in Portugal).
 
-Also ask: "Any kind of business inside that category you do NOT want?" (for example fast-food chains or hotel
-restaurants). That becomes `leads.skip_types` (Google types) or `leads.skip_name_words` (words in the name).
+What they do not want (stage 1, answer 5) also becomes a free rule where a plain word or type settles it:
+`leads.skip_types` (Google types) or `leads.skip_name_words` (words in the name).
 
 You will test each category on real data in stage 7, after the key exists.
 
@@ -147,7 +156,22 @@ time, each with its guide. After each, run `miner check` and read its line for t
      cost a month [1 dollar] → `budgets.jev_monthly_usd`. With 0 there it does not run.
 
    They can change their mind later: the other key, the other word in `screener`, and the reviews are screened again.
-3. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `miner key apify`, and
+3. **The AI checks** (optional, they need the same OpenRouter key as Jev in point 2, whichever AI screens the reviews). Say:
+   "Google's lists are never clean. For about 5 cents a month at 20 leads a day, an AI can check each business before it
+   reaches your list. You can also add this later." Then show the four and let them pick:
+
+   | Check | In plain words |
+   |---|---|
+   | `checks.business` [suggest it] | Leaves out big chains, public places and the kinds you said you do not want. The next business takes the seat, so you still get your number. |
+   | `checks.category` [with two categories or more] | Corrects the kind of business when Google has it wrong. |
+   | `checks.website` [suggest it] | Makes sure the website is that business's own. |
+   | `checks.email` [if they will write emails] | Makes sure the email is theirs, not their web designer's or a head office's. |
+
+   On a yes: [openrouter-key.md](openrouter-key.md) if there is no key yet, set the chosen ones to `true`, and ask for the
+   most Jev may cost a month [1 dollar] → `budgets.jev_monthly_usd` (one limit for the reviews and the checks together).
+   Do not offer checks for their own trade yet: those come after the first runs, from real leads
+   ([docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md)).
+4. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `miner key apify`, and
    ask for a monthly cap in dollars [4.50, inside the free $5] → `budgets.apify_monthly_usd`.
 
 A key line that says BROKEN: read the message, follow the guide's "If it fails" section, never retry blindly.
@@ -202,8 +226,12 @@ nothing to your sheet." Then:
    finds a chain by meeting its branches, so a brand with one branch in the searched squares gets through on the
    first runs. Name the ones you spot and ask: "These look like chains. Shall I skip them?" On a yes, add one
    distinctive word or phrase of each name to `leads.skip_name_words` (whole words: "bruna" skips "Bruna", not
-   "Brunavilla").
-5. `miner estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
+   "Brunavilla"). With `checks.business` on, most of them are already out: go through `left_out_by_ai` in the run record
+   with the user instead ("The AI left these out. Is one of them somebody you do want?").
+5. Hold the leads against `data\ideal-customer.md`: "How many of these ten would you really call, and what is wrong with the
+   others?" Change the setting that explains it, and write the number in the file's log. It is the first of the two numbers
+   you will work on from now on.
+6. `miner estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
    budget, Jev and Apify dollars against their caps, how long the areas last. If the plan does not fit, suggest fewer leads
    per run, fewer days, or more areas. If it has a "Google Cloud" line, the daily limit they set in stage 6 is too
    low for the plan: walk them through raising it (google-places-key.md, step 6) before the first real run.
@@ -222,6 +250,7 @@ Ask: **"Shall I make the first real run now?"** Wait for a clear yes.
 3. Set `"onboarding_complete": true` in `settings.json`.
 4. Show them their page: ask them to double-click "Open Leads Miner" in this folder. Go through one lead with them (the
    number, what the customer wrote, the signs) and the buttons. It is where they work from now on.
-5. Tell them how to talk to you about it later: "run it now", "pause it", "how is it going?", "change my area".
+5. Tell them how to talk to you about it later: "run it now", "pause it", "how is it going?", "change my area". And: "Tell
+   me each week which leads were good and which were not. I will use it to bring you more of the good ones."
 
 Onboarding is done. From now on, follow "After onboarding" in [CLAUDE.md](../CLAUDE.md).

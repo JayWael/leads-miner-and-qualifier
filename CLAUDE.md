@@ -63,6 +63,9 @@ When the user asks how it is going (or once a week, if they asked you to check w
 3. If a day says "failed" or a warning repeats, find the cause (settings, a key, a full budget, the code) and say it
    in plain words with what you recommend. Make no change without the user's yes.
 4. If the report says the squares are running out ("still open in your areas: 0"), suggest a new area or category.
+5. **Bring the list closer to the ideal customer.** Ask which leads were right and which were not, and go on from there with
+   [docs/IDEAL-CUSTOMER.md](docs/IDEAL-CUSTOMER.md) (part 7). This is the most useful thing you do after the setup: the
+   miner finds businesses by itself, but only you and the user know which ones are worth a call.
 
 Common requests:
 
@@ -72,8 +75,11 @@ Common requests:
 | "Pause it" / "Resume" | `-m miner schedule remove` / `-m miner schedule install`. |
 | "Change my area / categories / signals" | Go back to that onboarding stage, then a 10-lead dry run before the real runs. |
 | "Set my limits for 1,000 leads a day" (their page's calculator suggests this sentence) | `-m miner estimate --leads-per-day 1000`. Explain the cost and what it needs from them (Google Cloud's own daily limit, billing for the AI key). After a clear yes, change exactly the settings it lists. |
+| "These are not the right businesses" / "find more like this one" | [docs/IDEAL-CUSTOMER.md](docs/IDEAL-CUSTOMER.md): the cheapest setting that settles it, tried on real businesses first, then their yes. |
+| "Check the emails / websites / skip the chains" (the AI checks), or a check of their own | The same guide, parts 3 to 5. They need the OpenRouter key and a monthly limit: say the cost and get a yes first. |
 | "It stopped working" | `-m miner check`, then `-m miner selftest`, then the last run record. |
 | `miner check` says UPDATE, or the report says the sheet script is out of date | Follow "Updating the script" in [onboarding/google-sheet.md](onboarding/google-sheet.md) with the user. |
+| "Where did this business go?" | `left_out_by_ai` in the run records (an AI check, with its reason), `data\held_back\` (a faulty row), or a free rule (`not_candidates_by_reason`). |
 | "Why is this cell blank?" | Blank = not checked (no reviews could be read, the AI was unavailable, or that optional check is off). |
 
 ## For changes to the code itself

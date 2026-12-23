@@ -10,7 +10,8 @@ python -m miner run
   settings.py   load + check settings.json
   output.py     open the Google Sheet (Apps Script), Excel file or CSV -> known.py: the "already known" gate
   sweep.py      map squares -> places.py (Google Text Search)          -> filters.py (free rules)
-  website.py    each candidate's own site: email, Facebook, checks
+  checks.py     optional: Jev is asked who fits; the next place takes a misfit's seat
+  website.py    each candidate's own site: email, Facebook, checks     (checks.py: whose site, whose email)
   reviews.py    free keyword/star filter -> screener.py (Gemini) or jev.py (optional apify.py keyword search)
   signals.py    hours, rating, website cell, ads + hiring (apify.py)
   validate.py   hold back faulty rows; refuse the batch above 1 in 5
@@ -23,7 +24,9 @@ Everything the miner remembers (places, map squares, the ledger, the screener's 
 
 `daily.py` wraps `run.py` for the Windows task (`schedule.py`): one run a day, resume after a passing failure, one
 email. `preflight.py` (`check`), `selftest.py`, `estimate.py`, `onboard.py` (`try-area`, `try-category`) and
-`sheet_setup.py` serve onboarding. `calculator.py` answers "what would N leads a day cost and take?" for any volume
+`sheet_setup.py` serve onboarding. `try_check.py` (`try-check`) tries an AI check on stored businesses and compares the
+answers with a person's; [IDEAL-CUSTOMER.md](IDEAL-CUSTOMER.md) is the user's agent's guide to it. `jev.py` is the one door
+to Jev (class `Jev`: tries, budget, cost), used by the review screener and by `checks.py`. `calculator.py` answers "what would N leads a day cost and take?" for any volume
 up to 10,000 (`estimate --leads-per-day`), from measured ratios when there are runs and typical ones before.
 `costs.py` is the one ledger of every Google request, Apify and Jev dollar and Gemini
 call. `common.py` holds keys, JSON files and HTTP. `geo.py` turns the user's areas into shapes: a place outside
@@ -63,6 +66,8 @@ spending anything. `tools/make_template.py` builds the Excel template.
 | `data/resume/` | The day's last real run: its number of leads, who started it (a person or the daily task) and the places it found, so `run --resume` goes on with it and searches nothing again. | `run.py`. |
 | `data/daily/` | One record per scheduled day, and its log (the page follows a scheduled run by it). | `daily.py`. |
 | `data/ui/last-run.log` | What the last run started from the page printed: the page shows its progress lines. | `ui.py`. |
+| `data/checks/` | One file per tried check: the businesses, Jev's answers, and what the user or their agent says they should be; beside it the websites' text, so a new wording is tried without reading them again. | `try_check.py`. |
+| `data/ideal-customer.md` | Who the user wants, in words, with a log of what was changed for it. The miner never reads it. | The user's agent. |
 | `data/held_back/`, `data/apify_cache/` (paid answers: reused for 3 days, deleted after a week), `data/hiring.json`, `data/leads.xlsx`, `leads-2.xlsx`... (a new file every 25,000 rows) or `leads.csv` | As named. | |
 
 ### Files the miner writes: how each one survives a power cut, a damaged copy, and a second program
@@ -190,7 +195,9 @@ The miner is built for up to 10,000 leads a day. What keeps that from choking, a
 | The Windows task | Its default 72-hour limit, or a short one | A 12-hour limit; the run resumes the same day after a passing failure (`schedule.py`) |
 
 `tools/load_test.py --leads 10000 --stored 50000 --rows 50000 --output excel` runs a full day offline (fake
-Google, websites, Gemini and sheet) and prints each step's time and the peak memory. With a long history
+Google, websites, Gemini and sheet) and prints each step's time and the peak memory. With `--checks` every AI check is on
+and half of the places do not fit: 1,000 leads then ask Jev 6,670 questions, and writing each one's cost down takes
+about 0.02 seconds, well below the time Jev needs. With a long history
 (`--stored 200000 --rows 1000000 --output csv`, about a year of output at a few thousand leads a day) the run's
 peak memory stayed around 300 MB. What still grows with history is time, slowly: reading the output costs about
 30 seconds per million rows (a Google Sheet holds at most about 370,000), and the load test's stored places have

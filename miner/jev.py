@@ -1,13 +1,14 @@
-"""The second screener: Jev, a decision model, asked through OpenRouter. Paid, a tiny amount per review.
+"""Jev, a decision model, asked through OpenRouter: the one place that talks to it (`Jev`), and the second review
+screener (`JevScreener`). Paid, a tiny amount per question. The four extra checks (checks.py) use the same door.
 
 WHAT JEV IS
 -----------
-Jev (made by TypeSafe) writes no text. It gets a review and a question with a fixed list of options, and picks one.
-That is exactly this job: the options are the user's own answers ("clear", "hint", "no"), and for the quote they are
+Jev (made by TypeSafe) writes no text. It gets a text and a question with a fixed list of options, and picks one.
+For reviews that is exactly the job: the options are the user's own answers ("clear", "hint", "no"), and for the quote they are
 the review's own sentences. So the promises at the top of screener.py hold here by the model's nature: it has no way
 to invent an answer or change a word of a quote.
 
-HOW IT DIFFERS FROM GEMINI, AND WHY THE CODE DOES
+HOW THE SCREENER DIFFERS FROM GEMINI'S, AND WHY THE CODE DOES
 -------------------------------------------------
 * **One review in each request.** Jev reads one text at a time, and answers in under a second. So reviews are not
   put together in batches; WORKERS requests are in flight side by side instead.
@@ -22,6 +23,7 @@ HOW IT DIFFERS FROM GEMINI, AND WHY THE CODE DOES
 """
 import json
 import math
+import threading
 import time
 
 from . import common, costs, screener
@@ -69,15 +71,96 @@ def _number(value):
     return float(value) if ok else None
 
 
-class JevScreener(screener.Screener):
+class Jev:
+    """The door to Jev: asks, tries again, keeps to the user's monthly budget, and counts what it cost. Safe to use from
+    several threads at once."""
+
+    waits, timeout = RETRY_WAITS, TIMEOUT
+
+    def __init__(self, key, monthly_usd):
+        self.key = key
+        self.monthly_usd = float(monthly_usd or 0)
+        self.calls, self.usd = 0, 0.0
+        self.refused = ""                          # why Jev cannot be used at all this run (key, credit, budget)
+        self._held = 0.0                           # dollars the requests in flight can cost at most
+        self._lock = threading.Lock()
+        self._stop = threading.Event()             # set when Jev cannot be used: requests still waiting are not sent
+
+    def decide(self, state, questions, read):
+        """What read(answer) makes of Jev's answer to these questions about the text `state`. Raises
+        ScreenerUnavailable when Jev cannot be used, BatchFailed when only this request failed."""
+        if not self.key:
+            raise self._refuse("no OpenRouter key (openrouter-key.txt)")
+        last = None
+        for wait in self.waits:
+            time.sleep(wait)
+            if self._stop.is_set():                # another worker found out that Jev cannot be used
+                raise screener.ScreenerUnavailable("stopped: the AI is not answering")
+            try:
+                return read(self._call({"model": MODEL, "state": state, "questions": questions}))
+            except common.HttpError as exc:
+                last = exc
+                if exc.code in REFUSED:
+                    raise self._refuse(REFUSED[exc.code]) from exc
+                if 400 <= exc.code < 500 and exc.code not in (408, 429):
+                    raise screener.BatchFailed("Jev refused this request: %s" % exc) from exc
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                if isinstance(last, screener.BatchFailed):
+                    break                          # unreadable twice: this one stays "not checked"
+                last = screener.BatchFailed("Jev's answer could not be read: %s: %s" % (type(exc).__name__, exc))
+        if isinstance(last, screener.BatchFailed):
+            raise last
+        raise screener.ScreenerUnavailable("Jev did not answer: %s" % common.redact(last))
+
+    def _refuse(self, why):
+        self.refused = why
+        return screener.ScreenerUnavailable(why)
+
+    def _call(self, body):
+        """One request, with its cost in the spending record.
+
+        The most it can cost is held back before it is sent, under the lock: requests side by side could otherwise
+        all pass the check at the same moment and go over the budget together. A text never counts more tokens than
+        it has bytes, so that is a safe upper limit."""
+        most = len(json.dumps(body)) * costs.PRICES["jev_per_million"] / 1e6
+        with self._lock:
+            if costs.jev_spent() + self._held + most > self.monthly_usd:
+                raise self._refuse("your Jev budget for this month ($%.2f) is used up" % self.monthly_usd)
+            self._held += most
+        paid, arrived = None, []                   # None: this request cost nothing
+
+        def answered():
+            arrived.append(1)
+        try:
+            data = common.http_json(ENDPOINT, body, headers={"Authorization": "Bearer " + self.key}, retries=1,
+                                    timeout=self.timeout, on_answer=answered)
+            cost = _number((data.get("usage") or {}).get("cost")) if isinstance(data.get("usage"), dict) else None
+            paid = most if cost is None else cost
+            return data
+        except common.HttpError as exc:
+            # A cut-off answer, or a time-out after the request went out, may have been billed: count the most it can
+            # be. OpenRouter bills no error answers.
+            if arrived or (exc.code == 0 and exc.maybe_sent):
+                paid = most
+            raise
+        finally:
+            if paid is not None:
+                costs.add_jev(paid)                # before the hold ends, so no other request sees that money as free
+            with self._lock:
+                self._held -= most
+                if paid is not None:
+                    self.calls += 1
+                    self.usd += paid
+
+
+class JevScreener(Jev, screener.Screener):
+    """The review screener. `screen` (the side-by-side work, the stops, the saving) is Screener's; the rest is Jev's."""
     batch = 1
 
     def __init__(self, key, monthly_usd):
-        super().__init__(key)
-        self.monthly_usd = float(monthly_usd or 0)
+        screener.Screener.__init__(self, key)
+        Jev.__init__(self, key, monthly_usd)
         self.workers = WORKERS
-        self.usd = 0.0
-        self._held = 0.0                           # dollars the requests in flight can cost at most
 
     def plan(self):
         return "Jev, %s" % ("under $0.01" if self.usd < 0.005 else "$%.2f" % self.usd)
@@ -96,67 +179,6 @@ class JevScreener(screener.Screener):
             if answer not in levels or not 1 <= n <= len(options):
                 raise ValueError("an answer that was not on the list")
             return answer, n
-        answer, n = self._decide("Review: " + it["text"][:MAX_CHARS], questions, read)
+        answer, n = self.decide("Review: " + it["text"][:MAX_CHARS], questions, read)
         # The last answer in the list means "not about it", so no sentence shows it (Gemini gives 0 there).
         return {it["id"]: {"answer": answer, "quote": "" if answer == list(levels)[-1] else options[n - 1]}}
-
-    def _decide(self, state, questions, read):
-        if not self.key:
-            raise screener.ScreenerUnavailable("no OpenRouter key (openrouter-key.txt)")
-        last = None
-        for wait in RETRY_WAITS:
-            time.sleep(wait)
-            if self._stop.is_set():                # another worker found out that Jev cannot be used
-                raise screener.ScreenerUnavailable("stopped: the AI is not answering")
-            try:
-                return read(self._call({"model": MODEL, "state": state, "questions": questions}))
-            except common.HttpError as exc:
-                last = exc
-                if exc.code in REFUSED:
-                    raise screener.ScreenerUnavailable(REFUSED[exc.code]) from exc
-                if 400 <= exc.code < 500 and exc.code not in (408, 429):
-                    raise screener.BatchFailed("Jev refused this review: %s" % exc) from exc
-            except (KeyError, TypeError, ValueError, OverflowError) as exc:
-                if isinstance(last, screener.BatchFailed):
-                    break                          # unreadable twice: this review stays "not checked"
-                last = screener.BatchFailed("Jev's answer could not be read: %s: %s" % (type(exc).__name__, exc))
-        if isinstance(last, screener.BatchFailed):
-            raise last
-        raise screener.ScreenerUnavailable("Jev did not answer: %s" % common.redact(last))
-
-    def _call(self, body):
-        """One request, with its cost in the spending record.
-
-        The most it can cost is held back before it is sent, under the lock: requests side by side could otherwise
-        all pass the check at the same moment and go over the budget together. A text never counts more tokens than
-        it has bytes, so that is a safe upper limit."""
-        most = len(json.dumps(body)) * costs.PRICES["jev_per_million"] / 1e6
-        with self._lock:
-            if costs.jev_spent() + self._held + most > self.monthly_usd:
-                raise screener.ScreenerUnavailable("your Jev budget for this month ($%.2f) is used up"
-                                                   % self.monthly_usd)
-            self._held += most
-        paid, arrived = None, []                   # None: this request cost nothing
-
-        def answered():
-            arrived.append(1)
-        try:
-            data = common.http_json(ENDPOINT, body, headers={"Authorization": "Bearer " + self.key}, retries=1,
-                                    timeout=TIMEOUT, on_answer=answered)
-            cost = _number((data.get("usage") or {}).get("cost")) if isinstance(data.get("usage"), dict) else None
-            paid = most if cost is None else cost
-            return data
-        except common.HttpError as exc:
-            # A cut-off answer, or a time-out after the request went out, may have been billed: count the most it can
-            # be. OpenRouter bills no error answers.
-            if arrived or (exc.code == 0 and exc.maybe_sent):
-                paid = most
-            raise
-        finally:
-            if paid is not None:
-                costs.add_jev(paid)                # before the hold ends, so no other request sees that money as free
-            with self._lock:
-                self._held -= most
-                if paid is not None:
-                    self.calls += 1
-                    self.usd += paid

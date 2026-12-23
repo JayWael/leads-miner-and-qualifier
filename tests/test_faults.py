@@ -40,6 +40,7 @@ import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from collections import Counter
 
 import openpyxl
@@ -222,6 +223,13 @@ class FakeNet:
 
     def jev_answer(self, body):
         """The same answers as gemini_answer, in Jev's shape: one review, and the options' keys."""
+        if "answer" not in body["questions"]:                 # the AI checks (checks.py): numbered questions
+            name = body["state"].splitlines()[0]
+            hit = zlib.crc32(name.encode()) % 3 == 0          # every third business: a chain, or the user's own "no"
+            out = {i: {"type": "choice", "confidence": 0.9, "choice": next(
+                (n for n, text in q["criteria"].items() if hit and text.startswith(("It is a branch", "It is open"))), "1")}
+                   for i, q in body["questions"].items()}
+            return {"answers": out, "usage": {"input_tokens": 300, "cost": JEV_COST}}, None
         levels, options = list(body["questions"]["answer"]["criteria"]), (
             body["questions"].get("sentence") or {"criteria": {"1": body["state"].replace("Review: ", "", 1)}})["criteria"]
         hit = [i for i, s in options.items() if "mouse" in s.lower()]
@@ -376,7 +384,7 @@ class FakeNet:
             mode = self.fault_for("jev")
             payload, text = self.jev_answer(body)
             resp = self.raise_or_answer("jev", url, mode, payload, {"answers": {"answer": {"choice": "maybe"}}})
-            if mode is None:
+            if mode is None and text:
                 self.answered.add(text)
             return resp
         if "api.apify.com" in url:
@@ -428,6 +436,7 @@ class Faults(HomeCase):
     paid_checks = False                                       # ads and hiring on
     kind = "csv"
     screener, jev_budget = "gemini", 1.0
+    ai_checks = {}                                            # the `checks` settings of the AI-check scenes
 
     def setUp(self):
         super().setUp()
@@ -451,6 +460,7 @@ class Faults(HomeCase):
             raw["signals"].update(ads={"on": True, "google": True, "facebook": True},
                                   hiring={"on": True, "job_titles": ["cook", "chef"], "location": "Manchester"})
         raw["signals"]["review_complaints"]["screener"] = self.screener
+        raw["checks"] = self.ai_checks
         raw["output"] = {"kind": self.kind}
         raw["leads"]["per_run"] = self.COUNT
         raw["speed"] = {"website_workers": workers}
@@ -528,7 +538,7 @@ class Faults(HomeCase):
             disc = rec.get("discovery") or {}
             self.assertFalse(disc.get("error"), "%s: finished short although Google failed: %s"
                              % (where, rec["report"]))
-            if "budget" not in disc["stop_reason"]:
+            if "budget" not in disc["stop_reason"] and not any("your checks left out" in w for w in rec["warnings"]):
                 self.assertEqual(disc["squares_open_left"], 0, "%s: finished with squares left: %s"
                                  % (where, rec["report"]))
         for sid, info in db.connect().execute("SELECT sq_id, info FROM squares").fetchall():
@@ -538,7 +548,7 @@ class Faults(HomeCase):
         # Promise 6: the reports' counts match the file and the spending record.
         self.assertLessEqual(rec["written"], len(rows), where)
         self.reported["google"] += sum(((rec.get("discovery") or {}).get("requests_this_run") or {}).values())
-        self.reported["ai"] += rec.get("ai_calls") or 0
+        self.reported["ai"] += (rec.get("ai_calls") or 0) + (rec.get("ai_checks") or {"requests": 0})["requests"]
         self.assertEqual((self.reported["google"], self.reported["ai"]),
                          (used, costs.gemini_calls_today() + costs.jev_calls()),
                          "%s: the reports count other searches or AI calls than the record" % where)
@@ -604,6 +614,15 @@ class Faults(HomeCase):
         first, again = self.one_case(None, 1)
         self.assertGreater(self.net.billed["jev"], 0)
         self.assertIn("Jev budget", first["report"] + again["report"])
+
+    def test_the_ai_checks_failing_every_way(self):
+        self.ai_checks = {"business": True, "category": True, "website": True, "email": True, "own": [
+            {"name": "Open late", "on": True, "looks_at": "website", "words": ["open"], "question": "Is it open late?",
+             "answers": {"no": "It closes early. Not when it is open at night.", "yes": "It is open at night. Not when it closes early."},
+             "do": {"yes": "leave_out"}}]}
+        self.run_cases("jev", SERVICE_FAULTS, [(1, False), (3, True)])
+        self.run_cases("jev", SERVICE_FAULTS[:1], [(0, True)])
+        self.run_cases("places", SERVICE_FAULTS[:1], [(0, False), (2, True)])
 
     def test_websites_failing_every_way(self):
         self.run_cases("site", SITE_FAULTS, [(0, False), (1, True)])

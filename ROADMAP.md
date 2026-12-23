@@ -19,10 +19,15 @@ Ideas for later, roughly in order of value. Each has a reason; none is promised.
 - **A review age limit** (`max_review_age_years`). A complaint from 6 years ago counts the same as one from last
   month. The quote shows the age, so the user can see it today;
   a setting would let old complaints stop counting. Apify gives only "N years ago", so the limit can only be rough.
-- **Spot big chains on every run, not only at setup.** A national brand with one branch in the searched squares is
-  flagged and taken last when its website is a branch page (`filters.branch_page`), but not when it lists its home
-  page. Onboarding's dry run asks the user about the brands Claude Code spots (`leads.skip_name_words`); a later run
-  meets new ones. A list of national brands per country, or the brand's own store finder, could close the gap.
+- **Spot big chains without the AI check.** `checks.business` leaves out most national brands (44 of 68 clear misfits
+  in the test, and nearly every chain). With it off, a brand with one branch in the searched squares is only flagged, when
+  its website is a branch page (`filters.branch_page`), or named by the user (`leads.skip_name_words`). A list of
+  national brands per country, or the brand's own store finder, could close the gap for free.
+- **`try-check` for the website, email and category checks.** Today it tries `business` and the user's own checks, which
+  are the ones whose words the user can change.
+- **Refill the seats of a website check without a limit.** A check of the user's own that leaves businesses out after
+  reading their website has as many spare places as leads asked for (`run.SPARE_PLACES`). Leaving out more than half
+  brings a short run, which says so.
 - **Search only the area's own box when it is smaller than a map square.** A search covers a whole grid square (about
   11 km), so for a small circle most of its 60 answers lie outside (kept, never leads). Clipping the search to the
   area would roughly halve searches per lead for small areas, which matters at big daily volumes where Google is
@@ -64,6 +69,8 @@ Seen with real businesses before the release. None writes something untrue; each
 - **A home page that takes more than 25 seconds** leaves no time for the contact page, and the row does not say so.
 - **A website that does not answer is waited for twice**, up to 100 seconds more in a small run.
 - **A chain with two web addresses** gets its "small chain?" flag on some of its rows only.
+- **The AI checks miss some and never see everything.** Jev knows brands by name, not small regional chains, and it sees the
+  listing or a part of the website, nothing else (DECISIONS.md, part 6, has what it got wrong).
 - **The AI can point at a true sentence that says little on its own** ("Left at 4:05 pm.").
 - **The centre of a named area is the middle of Google's box around it**, which can be a few km from the town hall. It
   changes the order of the search, not what is found; a circle around a point is exact.
@@ -71,8 +78,6 @@ Seen with real businesses before the release. None writes something untrue; each
 
 ## Later
 
-- **An AI lead filter**: a second screening step that reads the whole row and drops businesses that clearly do not
-  fit the user's offer (for example a hotel bar listed as a restaurant). Off by default; it costs AI calls.
 - **Email checks beyond MX**: catch-all domains, role addresses; only if users ask for email outreach.
 - **Mac and Linux**: the scheduler (`schedule.py`) and Notepad steps are Windows-only; everything else is portable.
 - **More review sources** (TripAdvisor, Yelp) through Apify, for trades where Google reviews are thin.

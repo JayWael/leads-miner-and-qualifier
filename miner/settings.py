@@ -17,12 +17,13 @@ import copy
 import json
 import os
 
-from . import apify, common
+from . import apify, checks as checks_mod, common
 
 DEFAULTS = {
     "version": 1,
     "onboarding_complete": False,     # set to true at the end of onboarding (stage 10); CLAUDE.md checks it
-    "offer": {"what": "", "buyers": "", "problem": ""},
+    # `buyers` is the ideal customer in the user's own words, `not_buyers` who is not one (docs/IDEAL-CUSTOMER.md).
+    "offer": {"what": "", "buyers": "", "not_buyers": "", "problem": ""},
     "area": {
         "country_codes": [],          # ISO codes, e.g. ["GB"]. A place outside them is never a lead.
         "language": "en",             # the language Google answers in, and the reviews' main language
@@ -60,11 +61,20 @@ DEFAULTS = {
         "ads": {"on": False, "google": True, "facebook": True},
         "hiring": {"on": False, "job_titles": [], "location": "", "every_days": 7, "max_jobs_per_title": 50},
     },
+    # Questions Jev answers about each business (checks.py), off until the user says yes: they need an OpenRouter key and
+    # a Jev budget.
+    "checks": {
+        "business": False,            # is it the kind of business the user wants, or a big chain, a public body, another kind?
+        "category": False,            # which of the user's categories is it really?
+        "website": False,             # is the listed website its own?
+        "email": False,               # is the email found its own?
+        "own": [],                    # the user's own checks, added by their agent (docs/IDEAL-CUSTOMER.md)
+    },
     "budgets": {
         "places_monthly": {"atmosphere": 950, "enterprise": 0, "pro": 4500},
         "places_per_run": 120,
         "apify_monthly_usd": 0.0,
-        "jev_monthly_usd": 0.0,       # only for the screener "jev"; 0 like Apify's: nothing paid before a yes
+        "jev_monthly_usd": 0.0,       # for the screener "jev" and the AI checks; 0 like Apify's: nothing paid before a yes
         "gemini_daily_calls": 300,
         # Requests a minute to Gemini. 13 stays under the free tier's 15; a key on a paid Google plan allows far
         # more (its limits page says how many), and above 60 the screener sends several batches at once.
@@ -132,6 +142,11 @@ def load(raw=None):
     return s
 
 
+def uses_jev(s):
+    """Does anything in these settings ask Jev (and so need the OpenRouter key)?"""
+    return s["signals"]["review_complaints"]["screener"] == "jev" or bool(checks_mod.switched_on(s))
+
+
 def _is_text(v):
     return isinstance(v, str) and bool(v.strip())
 
@@ -181,6 +196,7 @@ def problems(s):
             s["area"]["country_codes"][0]):
         out.append("signals.hiring is on, but the job board tool does not cover country %s: turn hiring off"
                    % s["area"]["country_codes"][0])
+    out.extend(checks_mod.problems(s))
     if s["output"]["kind"] not in ("sheet", "excel", "csv"):
         out.append("output.kind must be sheet, excel or csv")
     if s["output"]["daily_email"] and s["output"]["kind"] != "sheet":
