@@ -1,4 +1,5 @@
 """The review signal and the AI screener, with fakes for Gemini and Apify (no network, no cost)."""
+import itertools
 import json
 import os
 import unittest
@@ -429,10 +430,12 @@ class Screener(HomeCase):
             scr.screen(revs, "pests", {"clear": "x", "no": "z"})      # odd answers: skipped, then the stop
         self.assertLess(len(sent), 50)
         sent.clear()
+        nth = itertools.count()
 
         def fine(url, body=None, headers=None, retries=3, timeout=60, method=None):
             sent.append(1)
-            __import__("time").sleep(0.02)
+            if next(nth):                       # the first answer comes at once, the others after the stop: so a slow PC
+                scr._stop.wait(2)               # changes nothing here (answers at a fixed speed let more out on one)
             ids = [line.split()[2].rstrip(":") for line in body["contents"][0]["parts"][0]["text"].splitlines()
                    if line.startswith("Review id ")]
             return {"candidates": [{"content": {"parts": [{"text": json.dumps(
@@ -444,7 +447,7 @@ class Screener(HomeCase):
         scr = screener.Screener("test-key-not-real", daily_cap=0, per_minute=6000)
         with self.assertRaises(OSError):
             scr.screen(revs, "pests", {"clear": "x", "no": "z"}, on_batch=disk_full)
-        self.assertLessEqual(len(sent), 2 * scr.workers)                # not all 50 batches
+        self.assertLessEqual(len(sent), scr.workers + 1)                # not all 50 batches
 
     def test_sentences_split_in_scripts_without_spaces(self):
         self.assertEqual(screener.sentences("\u5e97\u54e1\u3055\u3093\u306f\u89aa\u5207\u3067\u3057\u305f\u3002"
