@@ -1,4 +1,4 @@
-"""The volume calculator (miner/calculator.py) and Google's price bands (costs.places_cost_beyond_free)."""
+"""The volume calculator (leadvark/calculator.py) and Google's price bands (costs.places_cost_beyond_free)."""
 import contextlib
 import io
 import os
@@ -6,7 +6,7 @@ import unittest
 
 from helpers import HomeCase
 
-from miner import calculator, costs, estimate
+from leadvark import calculator, costs, estimate
 
 
 class Prices(unittest.TestCase):
@@ -109,7 +109,7 @@ class Plan(unittest.TestCase):
 
 class AiTime(unittest.TestCase):
     def test_ai_time_counts_the_answer_as_well_as_the_gap(self):
-        from miner import screener
+        from leadvark import screener
         # One request at a time at 20 a minute: the 3-second gap and the 3-second answer overlap, never add up,
         # but the answer sets the floor.
         self.assertEqual(screener.workers_for(20), 1)

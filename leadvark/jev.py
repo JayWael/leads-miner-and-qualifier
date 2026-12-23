@@ -29,7 +29,7 @@ import time
 from . import common, costs, screener
 
 ENDPOINT = "https://openrouter.ai/api/v1/decisions"
-KEY_INFO = "https://openrouter.ai/api/v1/key"      # free: what `miner check` asks
+KEY_INFO = "https://openrouter.ai/api/v1/key"      # free: what `leadvark check` asks
 MODEL = "typesafe/jev-1.16"
 WORKERS = 8                     # requests in flight at once
 TIMEOUT = 30
@@ -52,7 +52,7 @@ REFUSED = {
 
 
 def check_key(key):
-    """(works, note) for `miner check`. Free."""
+    """(works, note) for `leadvark check`. Free."""
     try:
         info = common.http_json(KEY_INFO, headers={"Authorization": "Bearer " + key}, retries=2).get("data")
     except common.HttpError as exc:

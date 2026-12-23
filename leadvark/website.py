@@ -196,7 +196,7 @@ def directory_kind(url):
 # --- shared sites learned from the places found ---------------------------------------------------------------
 # WHY: the lists above can never hold every country's listing sites and website builders. A restaurant portal
 # listed as each restaurant's website would make "no mobile layout" describe the portal, and with the ads check on,
-# the portal's own ads would be written as the restaurant's. So the miner also learns from what it found: a main
+# the portal's own ads would be written as the restaurant's. So Leadvark also learns from what it found: a main
 # domain that 3 or more unrelated businesses list is a shared site. One host with different paths
 # (portal.example/shop123/) is a directory; a subdomain per business (shop1.builder.example) is a builder. A chain's
 # own site is not shared: its branches carry the site's name (examplefitness.example) or share a distinctive name
@@ -374,7 +374,7 @@ def facebook_page(html):
             continue
         slug = facebook_address(m.group(1))
         if slug.lower() == "profile.php":
-            continue                                   # a profile link whose id the miner could not read
+            continue                                   # a profile link whose id Leadvark could not read
         first = slug.split("/")[0].lower()
         if first in FACEBOOK_NOT_A_PAGE and not slug.lower().startswith(("p/", "people/", "profile.php")):
             continue
@@ -640,17 +640,17 @@ def proved(reason):
 
 
 def robots_allow(robots_txt, url):
-    """True when a robots.txt text lets this miner read `url` (its rules for "*" or for the miner's own name)."""
+    """True when a robots.txt text lets Leadvark read `url` (its rules for "*" or for Leadvark's own name)."""
     rp = urllib.robotparser.RobotFileParser()
     rp.parse((robots_txt or "").splitlines())
     return rp.can_fetch(common.ROBOTS_NAME, url)
 
 
 def allowed_by_robots(url, cache):
-    """Does the site's robots.txt let the miner read this page? `cache` = {site: robots.txt text}; read_site()
+    """Does the site's robots.txt let Leadvark read this page? `cache` = {site: robots.txt text}; read_site()
     gives each site its own, so the text is read once per site and let go with the site's pages.
 
-    WHY: a site says there which programs may read it. The miner reads a few pages of each business's own site, at
+    WHY: a site says there which programs may read it. Leadvark reads a few pages of each business's own site, at
     most three, and honours a "no". The rules follow the robots.txt standard (RFC 9309): no robots.txt (an answer
     in the 400s) means everything may be read; a server error (500s) means nothing may be read for now. A site
     that does not answer at all is let through, because then its pages do not answer either."""
@@ -672,7 +672,7 @@ def _refusal_text(reason):
     code = int(reason.split()[-1])
     reason = "HTTP %d" % code                              # without the "plain" that _fetch adds
     if code in (401, 403, 406, 429, 451):
-        return "the website refused the miner's request (%s), so it was not read" % reason
+        return "the website refused Leadvark's request (%s), so it was not read" % reason
     if code in (404, 410):
         return "the website's address shows no page (%s), so it was not read" % reason
     if code >= 500:

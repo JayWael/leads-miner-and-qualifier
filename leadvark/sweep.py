@@ -142,7 +142,7 @@ def open_squares(sq, squares, today, shape=None):
 
 # --- one Google place -> one flat record -----------------------------------------------------------------
 
-# Every field of Google's answer is read through one of common's readers, so the rest of the miner can trust a stored
+# Every field of Google's answer is read through one of common's readers, so the rest of Leadvark can trust a stored
 # place: a field of the wrong kind is an empty field.
 _text, _dicts, _number, _object, _texts = (common.text_in, common.dicts_in, common.number_in, common.object_in,
                                            common.texts_in)
@@ -527,7 +527,7 @@ def discover(settings, key, known, want, report, max_requests=None, fit=None):
                     or vp["low"]["longitude"] < -180:
                 # The box crosses the 180° line (Fiji, the Aleutians): the square grid cannot cover it yet, and
                 # saying so beats a silent "every square searched" (ROADMAP).
-                report["warnings"].append("area %r crosses the 180° line of longitude, which the miner cannot search"
+                report["warnings"].append("area %r crosses the 180° line of longitude, which Leadvark cannot search"
                                           " yet" % name)
                 continue
             shape = geo.shape_of(area, vp)

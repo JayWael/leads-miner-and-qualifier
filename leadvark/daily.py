@@ -1,7 +1,7 @@
 """The scheduled daily run: what the Windows task starts. No AI agent is involved in it.
 
-    pythonw -m miner daily        (the Windows task, set up by `python -m miner schedule`)
-    python -m miner daily --force (run again today although today's run already finished)
+    pythonw -m leadvark daily        (the Windows task, set up by `python -m leadvark schedule`)
+    python -m leadvark daily --force (run again today although today's run already finished)
 
 WHY IT LOOKS LIKE THIS
 ----------------------
@@ -23,7 +23,7 @@ Each day's record is data/daily/<date>.json; the weekly check reads them (CLAUDE
 
 It also prints what happened. The Windows task has no console (pythonw drops the output), but onboarding runs it
 once by hand, so the user sees the whole daily path work, email included, before the first unattended morning.
-(`miner run` sends no email, so a first run made with it would leave the user waiting for one.)
+(`leadvark run` sends no email, so a first run made with it would leave the user waiting for one.)
 """
 import itertools
 import sys

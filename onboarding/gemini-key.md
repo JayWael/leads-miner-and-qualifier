@@ -9,7 +9,7 @@ account (for example the project of your Places key) is a paid key: Google bills
 do not apply. AI Studio shows which one you have in its **Billing Tier** column.
 
 1. Open https://aistudio.google.com/apikey and sign in with your Google account. Accept the terms if asked.
-2. Click **Create API key**. Name it "Leads Miner and Qualifier". Under the project, choose **Create project** (any name), then
+2. Click **Create API key**. Name it "Leadvark". Under the project, choose **Create project** (any name), then
    **Create key**.
    - If Google says you have reached your project limit, choose an existing project instead, but only one whose
      **Billing Tier** shows **Free tier** on the API keys page. Never the project of your Places key.
@@ -34,11 +34,11 @@ Studio shows the current ones under **Rate Limit**. When last read (16 Dec 2026)
 | Flash Lite (used first) | 15 | 500 |
 | Flash (stand-in) | 5 | 20 |
 
-The miner sends at most about 13 requests a minute, and waits out a full minute when Google says "too many". It
+Leadvark sends at most about 13 requests a minute, and waits out a full minute when Google says "too many". It
 moves to Flash only when Flash Lite has used up its day. When both have, the review cells stay blank for the rest of
 that day ("not checked"), and the next day carries on.
 
-On Google's free tier, Google may use what is sent to improve its products. The miner only sends public review text
+On Google's free tier, Google may use what is sent to improve its products. Leadvark only sends public review text
 and your one-sentence problem description; nothing about you or your customers.
 
 ## If it fails
@@ -47,4 +47,4 @@ and your one-sentence problem description; nothing about you or your customers.
 |---|---|
 | HTTP 400 or 403, "API key not valid" | Paste the key again (Claude reopens Notepad); make sure nothing else is on the line. |
 | HTTP 429 | The free daily limit is used up. It resets the next day; the review cells stay blank until then. |
-| "not available in your country" | Gemini's free tier is not offered everywhere. The miner still works; the review signal stays blank. |
+| "not available in your country" | Gemini's free tier is not offered everywhere. Leadvark still works; the review signal stays blank. |

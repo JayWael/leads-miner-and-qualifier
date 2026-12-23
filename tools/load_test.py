@@ -1,14 +1,14 @@
-"""Run the whole miner offline at a large volume and time every step: `python tools/load_test.py --leads 10000`.
+"""Run all of Leadvark offline at a large volume and time every step: `python tools/load_test.py --leads 10000`.
 
 WHAT IT CHECKS
 --------------
-That the miner's own code keeps up with a big daily run: the map sweep, the free rules, the gate against businesses
+That Leadvark's own code keeps up with a big daily run: the map sweep, the free rules, the gate against businesses
 already known, the website step, the review step, the checks before writing and the write itself. Google, the
 websites and the AI are replaced by stand-ins that answer at once (or after `--latency` seconds per web page, to see
 how the website readers share the waiting), so it costs nothing and needs no keys and no internet.
 
 What it cannot check: how fast the real services answer, and their limits. The cost calculator
-(`python -m miner estimate --leads-per-day N`) covers those.
+(`python -m leadvark estimate --leads-per-day N`) covers those.
 
 It runs in a temporary folder and deletes it afterwards; nothing in this folder's data/ is touched.
 
@@ -120,9 +120,9 @@ def main(argv=None):
     ap.add_argument("--checks", action="store_true")
     args = ap.parse_args(argv)
 
-    home = tempfile.mkdtemp(prefix="leadminer-load-")
-    os.environ["LEADMINER_HOME"] = home
-    from miner import common, db, filters, leadnorm, output, places, run, screener, sweep, website
+    home = tempfile.mkdtemp(prefix="leadvark-load-")
+    os.environ["LEADVARK_HOME"] = home
+    from leadvark import common, db, filters, leadnorm, output, places, run, screener, sweep, website
     try:
         for name in ("places", "gemini", "openrouter"):
             with open(os.path.join(home, common.KEY_FILES[name]), "w", encoding="utf-8") as fh:
@@ -190,7 +190,7 @@ def main(argv=None):
                     p = fake_place(10 ** 7 + n, 53.5, -2.2)
                     recs.append(sweep.to_record(p, sweep.make_sq(53.5, -2.2, 0.1), cat, common.today()))
                 db.put_places([(r, filters.store_keys(r)) for r in recs])
-                from miner import known
+                from leadvark import known
                 known.mark(recs, "routed")
         if args.rows:
             # Written in parts, so the setup itself never holds every row: the peak memory measured afterwards is

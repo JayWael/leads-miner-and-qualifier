@@ -81,12 +81,12 @@ Seen with real businesses before the release. None writes something untrue; each
 - **Email checks beyond MX**: catch-all domains, role addresses; only if users ask for email outreach.
 - **Mac and Linux**: the scheduler (`schedule.py`) and Notepad steps are Windows-only; everything else is portable.
 - **More review sources** (TripAdvisor, Yelp) through Apify, for trades where Google reviews are thin.
-- **A sheet "Status" column the miner never touches**, with a filter view for calling.
+- **A sheet "Status" column Leadvark never touches**, with a filter view for calling.
 - **More languages for contact-page hints** in `website.py` (today: English, Spanish, Portuguese, German, French,
   Italian, Dutch words).
 
 ## Not planned
 
-- **Calling, emailing or messaging the businesses.** The miner finds and qualifies leads; what the user does next
+- **Calling, emailing or messaging the businesses.** Leadvark finds and qualifies leads; what the user does next
   is theirs.
 - **Scraping Google Maps pages directly.** The official API is cheaper at this volume, and stable.

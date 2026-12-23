@@ -1,7 +1,7 @@
 # Decisions: why it is the way it is
 
 Read this before you change how something works, whether you are a person or a Claude session that has never seen the
-project. [DEVELOPER.md](DEVELOPER.md) explains how the miner is built and the rules it follows. This file holds what the
+project. [DEVELOPER.md](DEVELOPER.md) explains how Leadvark is built and the rules it follows. This file holds what the
 code alone cannot tell you: the choices, what was tried and dropped, and what breaks when one thing changes without the
 other.
 
@@ -21,7 +21,7 @@ stranger could undo by mistake, add it.
 | **The daily run has no AI agent in it.** | It makes no decision that needs one. An agent adds cost, and it improvises when something looks odd. The AI in it (the review screener and the optional checks) only picks from a fixed list of answers. |
 | **Four AI checks are built in, and every other one is the user's own, as data in their settings.** | Whether a business fits, which kind it is, whose website and whose email it is: these are the same question in every trade. "Takes group bookings" is not. Nobody can build a check for every trade, so the user's agent writes them (IDEAL-CUSTOMER.md), and an update cannot break them because they are not code. |
 | **The AI checks use Jev, also when Gemini screens the reviews.** | They pick one answer from a list for one business at a time, thousands of times: that is what Jev is made for. On Gemini's free tier they would use up the 500 requests a day that the reviews need. |
-| **Two AI screeners, and the user picks one: Gemini or Jev.** | Gemini is free, so nobody has to pay to start: it is the default. Jev costs cents a month, has no daily limit, and is several times cheaper than Gemini once Gemini's free requests run out. Both do one job behind one function (`screener.make`), so the rest of the miner does not know which one it is. A third one needs a better reason than "it is new". |
+| **Two AI screeners, and the user picks one: Gemini or Jev.** | Gemini is free, so nobody has to pay to start: it is the default. Jev costs cents a month, has no daily limit, and is several times cheaper than Gemini once Gemini's free requests run out. Both do one job behind one function (`screener.make`), so the rest of Leadvark does not know which one it is. A third one needs a better reason than "it is new". |
 | **It runs every day of the week unless the user wants fewer.** | Nothing in the work depends on a weekday. New setups start with all seven. |
 | **Windows only, for now.** | Only the scheduler, the double-click file and the Notepad steps are Windows-specific (ROADMAP, "Later"). |
 | **Every new business that passes the free filters is written, even one with no sign at all.** | It is still a lead with a phone, and holding it back would surprise the user. The likeliest come first. "Only leads with a reason" is a roadmap idea, and it would be a setting. This is also why no text may promise a reason for *every* lead. |
@@ -34,12 +34,12 @@ stranger could undo by mistake, add it.
   requests a month, so the reviews cost nothing extra inside it. Dropping them to "save money" saves nothing and
   loses the review signal (`places.py`).
 - **The limit is 950 searches a month, not 1,000.** Google charges from request 1,001, and may count one that
-  the miner never got an answer to. The gap is the safety margin.
+  Leadvark never got an answer to. The gap is the safety margin.
 - **`enterprise` is 0.** Google shares the free amount across every project on one billing account. A user who uses that
-  kind of request elsewhere would start paying because of the miner.
+  kind of request elsewhere would start paying because of Leadvark.
 - **The page shows that a limit is too small and does not offer to raise it.** Raising it can cost money, and rule 3 in
   `CLAUDE.md` says a person must hear the cost and say yes first. So the page gives the sentence to say to Claude Code.
-- **Jev's budget starts at 0, and the miner refuses to start with Jev chosen and 0 there.** The user has to name the most
+- **Jev's budget starts at 0, and Leadvark refuses to start with Jev chosen and 0 there.** The user has to name the most
   it may cost, like for Apify. Before each request the most it can cost is held back, because eight requests go out
   side by side and would otherwise all pass the check at the same moment (`jev.py`).
 - **A paid run that may have started is counted at the most it can cost.** Counting it at zero would let the cap through
@@ -78,7 +78,7 @@ stranger could undo by mistake, add it.
 **Code**
 
 - **`%` formatting everywhere**, one style. Turning it into f-strings changes over 300 lines for no gain.
-- **The miner names itself honestly to websites** and obeys robots.txt. Some sites refuse it. Pretending to be a
+- **Leadvark names itself honestly to websites** and obeys robots.txt. Some sites refuse it. Pretending to be a
   browser would read more pages and is not up for change.
 - **Tests refuse every internet connection.** A path that a fake misses must fail, not reach the real service.
 
@@ -115,7 +115,7 @@ stranger could undo by mistake, add it.
 | A column in `leadnorm.COLUMNS` | `apps-script/Code.gs`, `tools/make_template.py`, then rebuild the template | Self-test, `test_repo.py` |
 | A rule in `filters.verdict` | Raise `filters.RULES_VERSION`, or stored places keep the old answer | **None. Remember it.** |
 | A default in `settings.DEFAULTS` | `docs/SETTINGS.md`, and the onboarding question it answers | `test_repo.py` for the guide; nothing for onboarding |
-| A progress line that `run.py` prints with `common.say` | `SCENES` in `miner/ui.html` | `test_ui.py` |
+| A progress line that `run.py` prints with `common.say` | `SCENES` in `leadvark/ui.html` | `test_ui.py` |
 | The wording of an error that `daily.py` must not retry | `daily.NO_RETRY`: it matches words in the message | `test_repo.py` |
 | A command in `__main__.py` | README, "Commands" | `test_repo.py` |
 | A price in `costs.py`, or a typical number in `calculator.py` | The README's cost table | `test_repo.py` |
@@ -125,31 +125,33 @@ stranger could undo by mistake, add it.
 | A field of a check of the user's own | `checks.problems`, SETTINGS.md, and the example in IDEAL-CUSTOMER.md | `test_checks.py` reads the example |
 | The database's tables | A step in `db.py` that upgrades an older file (`user_version`) | `test_db.py` |
 | `Code.gs` | Its `VERSION`, so `check` tells users to update the copy in their sheet | **None. Remember it.** |
-| The version in `miner/__init__.py` | The newest entry in `CHANGELOG.md` | `tools/audit.py` |
+| The version in `leadvark/__init__.py` | The newest entry in `CHANGELOG.md` | `tools/audit.py` |
 | Something the page shows | The pictures in `docs/images/`, and README "Your page" | **None. Look at them.** |
 
-## 5. The page (`miner/ui.py`, `miner/ui.html`)
+## 5. The page (`leadvark/ui.py`, `leadvark/ui.html`)
 
 **The rule for anything on it: it tells the user something true, or it is not there.** That one rule decided most of the
 page:
 
-- **The map is the miner's own search grid**, read from its database, not a drawing. It shows squares and never
+- **The map is Leadvark's own search grid**, read from its database, not a drawing. It shows squares and never
   businesses: Google's terms do not let its places be shown on a map that is not Google's.
 - **While a run is on, the work is drawn as a mine**, because the metaphor explains five steps nobody has seen. The scenes
   stand for the work and never pretend to count it. The cart on the rail is the one part that reports: it stands at the
   step the run is really on.
 - **No scene is drawn for a run started elsewhere**, because the page cannot read its steps.
-- **Common actions are a picture (copy, back, next, on and off); what is particular to the miner is a word.** An earlier
+- **The logo is a tunnel, not an animal** (the name plays on the aardvark). It is dug down, then across, to one lead, and it
+  is an L. It is drawn twice, in `leadvark/ui.html` and in `docs/images/logo.svg`: the page loads no files.
+- **Common actions are a picture (copy, back, next, on and off); what is particular to Leadvark is a word.** An earlier
   page had a button that said "copy the words". Everybody knows the icon.
 - **Orange marks only what must catch the eye:** the main button, the words a customer used, a limit that is too small,
-  and where a running miner is. Used anywhere else, it stops meaning anything.
+  and where a run is. Used anywhere else, it stops meaning anything.
 - **Every number must fit 5 leads a day and 10,000.** Limits come from the user's settings. Bigger numbers get bigger steps
   on the + and - buttons, a separator, hours in place of minutes, a list with "and 800 more in your sheet", and a map in
   blocks. When you add a number, look at the page with both a tiny and a huge user.
 - **One area, two to four, and more are three different drawings.** One map has its words beside it. Two to four take the
   whole width, so the words go above (beside them there was room for one word to a line). More are a list. After a change
   here, look at the page with 1, 4 and 12 areas.
-- **It starts the same `miner run` a person types**, in its own process. It holds no rule of its own, so it can never
+- **It starts the same `leadvark run` a person types**, in its own process. It holds no rule of its own, so it can never
   disagree with the command line, and closing the page does not stop the run.
 - **It changes no answers.** A new area or sign has to be tested against Google first, which is Claude Code's conversation.
 - **One HTML file, no library, nothing loaded from the internet, no web framework.** One person uses it on one PC. Anything
@@ -229,7 +231,7 @@ guest houses in Edinburgh. Claude sorted them first, one by one, and marked the 
 
 ## 7. How to change it without going in circles
 
-The miner went through many rounds of checking before its first release. What those rounds taught, for the next change:
+Leadvark went through many rounds of checking before its first release. What those rounds taught, for the next change:
 
 1. **Fix the kind, not the case.** When something breaks, ask where else the same thing can happen, and fix that place in
    the code once. Half of all problems found in checking came from an earlier fix that was too narrow, or that added

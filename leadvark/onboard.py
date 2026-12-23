@@ -1,7 +1,7 @@
 """Small tools onboarding uses to check the user's answers against Google before anything real runs.
 
-    python -m miner try-area "Manchester, UK"
-    python -m miner try-category --area "Manchester, UK" --type restaurant --query "restaurant"
+    python -m leadvark try-area "Manchester, UK"
+    python -m leadvark try-category --area "Manchester, UK" --type restaurant --query "restaurant"
 
 WHY
 ---

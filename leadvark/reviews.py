@@ -3,7 +3,7 @@
 WHY REVIEWS
 -----------
 A customer's review that names the problem is a public, specific reason to start a conversation: it is about that
-business, it is free to read, and it is in the customer's own words. The miner puts the sentence that shows it next
+business, it is free to read, and it is in the customer's own words. Leadvark puts the sentence that shows it next
 to the lead.
 
 WHERE THE REVIEWS COME FROM
@@ -161,7 +161,7 @@ def _apify_reviews_batch(place_ids, cfg, language, client, report):
         report["apify_reviews"] = "read back from the cache (already paid for)"
         return cached["by_place"]
     per = int(cfg.get("apify_per_place") or 10)
-    each = 0.003 + 0.0005 * per * len(place_ids)   # as Apify billed it in the miner's tests: about $0.002 a run + $0.0004 a review
+    each = 0.003 + 0.0005 * per * len(place_ids)   # as Apify billed it in Leadvark's tests: about $0.002 a run + $0.0004 a review
     total = each * len(cfg["keywords"])
     ok, why = client.can_spend(total)
     if not ok:

@@ -13,7 +13,7 @@ WHY THE OTHER CHECKS ARE THE USER'S OWN
 ---------------------------------------
 What makes a good customer differs for every seller: "takes group bookings" matters to one and means nothing to the
 next. So nothing like that is built in. A check is a question, its answers and what to do with each: data in the settings,
-not code, so a new version of the miner never collides with it.
+not code, so a new version of Leadvark never collides with it.
 
 THE RULES STAY, AND JEV ONLY GETS WHAT THEY CANNOT SETTLE
 ---------------------------------------------------------

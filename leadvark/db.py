@@ -1,4 +1,5 @@
-"""The miner's memory on disk: one SQLite file, data/miner.db.
+"""Leadvark's memory on disk: one SQLite file, data/miner.db (its name from before the tool was called Leadvark: a new
+name would leave everything a user's copy remembers behind in the old file).
 
 WHAT IS IN IT
 -------------

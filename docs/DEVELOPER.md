@@ -1,12 +1,12 @@
 # Developer guide
 
-How the miner is built, and why each part is the way it is. Each design rule names the failure it prevents, and
+How Leadvark is built, and why each part is the way it is. Each design rule names the failure it prevents, and
 nothing about any one trade or region is built in: the user's answers in onboarding supply all of that.
 
 ## The shape
 
 ```
-python -m miner run
+python -m leadvark run
   settings.py   load + check settings.json
   output.py     open the Google Sheet (Apps Script), Excel file or CSV -> known.py: the "already known" gate
   sweep.py      map squares -> places.py (Google Text Search)          -> filters.py (free rules)
@@ -18,7 +18,7 @@ python -m miner run
   output.py     append + read back                                     -> known.py ledger, data/runs/<record>.json
 ```
 
-Everything the miner remembers (places, map squares, the ledger, the screener's answers) is in one SQLite file,
+Everything Leadvark remembers (places, map squares, the ledger, the screener's answers) is in one SQLite file,
 `data/miner.db`, behind `db.py`. Website reading and AI screening run in thread pools (`speed.website_workers`,
 `budgets.gemini_per_minute`, `jev.WORKERS`); only the main thread touches the database.
 
@@ -33,7 +33,7 @@ call. `common.py` holds keys, JSON files and HTTP. `geo.py` turns the user's are
 them never becomes a lead, and a map square that does not touch them is never searched. `leadnorm.py` holds the
 sheet's columns and puts names, phones, streets and web addresses into one form, so the same business found twice
 meets itself. `ui.py` and `ui.html` are the user's own page: a small web server on this PC only, made of Python's
-own `http.server`. It starts `miner run` as a process of its own and reads the run records, so it holds no rule of
+own `http.server`. It starts `leadvark run` as a process of its own and reads the run records, so it holds no rule of
 its own; its file header says how it keeps other websites out. While a run is on, the page picks its picture by the
 progress lines `run.py` prints (`common.say`): reword one and `SCENES` in `ui.html` must follow, which a test
 checks. The map of the area is the search grid itself (`ui.ground()`, from the `squares` table). It draws squares
@@ -44,7 +44,7 @@ tells the user something true, or it stays out (`ui.html` explains the look). Th
 
 `tools/scan_secrets.py` is the secret scan. The pre-commit hook in `.githooks/` runs it on what is staged, then
 every test; `setup.ps1` points git at that folder. GitHub runs it over every tracked file. A maintainer can keep
-extra private words (their own name, company names) in a file OUTSIDE the repo and point `LEADMINER_DENY_FILE` at
+extra private words (their own name, company names) in a file OUTSIDE the repo and point `LEADVARK_DENY_FILE` at
 it, so the list itself is never published. `tools/traces_check.py` reads every published file (and, with
 `--history`, every commit) for those private words, for signs of an older private system, and for dated stories in
 comments. `tools/load_test.py` runs a whole day of up to 10,000 leads offline, with every outside service faked,
@@ -67,10 +67,10 @@ spending anything. `tools/make_template.py` builds the Excel template.
 | `data/daily/` | One record per scheduled day, and its log (the page follows a scheduled run by it). | `daily.py`. |
 | `data/ui/last-run.log` | What the last run started from the page printed: the page shows its progress lines. | `ui.py`. |
 | `data/checks/` | One file per tried check: the businesses, Jev's answers, and what the user or their agent says they should be; beside it the websites' text, so a new wording is tried without reading them again. | `try_check.py`. |
-| `data/ideal-customer.md` | Who the user wants, in words, with a log of what was changed for it. The miner never reads it. | The user's agent. |
+| `data/ideal-customer.md` | Who the user wants, in words, with a log of what was changed for it. Leadvark never reads it. | The user's agent. |
 | `data/held_back/`, `data/apify_cache/` (paid answers: reused for 3 days, deleted after a week), `data/hiring.json`, `data/leads.xlsx`, `leads-2.xlsx`... (a new file every 25,000 rows) or `leads.csv` | As named. | |
 
-### Files the miner writes: how each one survives a power cut, a damaged copy, and a second program
+### Files Leadvark writes: how each one survives a power cut, a damaged copy, and a second program
 
 Every JSON file is written to a temporary copy, forced to disk, then swapped in (`common.save_json`), so a power cut
 leaves the old file or the new one, never half of one. What happens if a file is damaged anyway depends on what its
@@ -78,7 +78,7 @@ loss would cost, by one rule (`common.load_json`):
 
 | File | If it is damaged | Who else touches it at the same time |
 |---|---|---|
-| `data/costs.json` | Read from its copy `costs.json.bak`; if both are damaged, the miner spends nothing and says so. Never read as "nothing spent", which would let the budgets through twice. | A `try-category` during a run: a file lock around every change. A change that cannot be saved (another program holds the file) counts at once, from memory, and is saved with the next one. |
+| `data/costs.json` | Read from its copy `costs.json.bak`; if both are damaged, Leadvark spends nothing and says so. Never read as "nothing spent", which would let the budgets through twice. | A `try-category` during a run: a file lock around every change. A change that cannot be saved (another program holds the file) counts at once, from memory, and is saved with the next one. |
 | `data/daily/<date>.json` | No run that day (one email says why), so nothing is bought twice; the next day starts clean. | Nobody: the run lock. |
 | `settings.json`, `sheet.json` | A plain message naming the spot (the user or Claude edits them by hand). | Nobody. |
 | `data/resume/`, `data/apify_cache/`, `data/hiring.json`, `data/runs/` | Set aside as `<name>.damaged` and rebuilt: searched again (never paid twice for Google squares), or bought again within the Apify cap. | Nobody: the run lock. |
@@ -176,7 +176,7 @@ same billing account. Free allowances are per billing account, not per project.
 
 ## Big volumes
 
-The miner is built for up to 10,000 leads a day. What keeps that from choking, and the test that guards it:
+Leadvark is built for up to 10,000 leads a day. What keeps that from choking, and the test that guards it:
 
 | Where | What could choke | What prevents it |
 |---|---|---|
@@ -210,13 +210,13 @@ day comes to roughly 25 to 50 GB a year in `data/miner.db`.
 ## Tests
 
 `.venv\Scripts\python.exe tests\run_all.py` runs everything offline, in parts side by side, in about a minute.
-The tests skip the miner's wait for the disk after every save (`helpers.py` says why). Each test gets its own temporary
-home folder (`LEADMINER_HOME`) and fakes for Google, Gemini, Jev, Apify and websites (`tests/helpers.py`).
+The tests skip Leadvark's wait for the disk after every save (`helpers.py` says why). Each test gets its own temporary
+home folder (`LEADVARK_HOME`) and fakes for Google, Gemini, Jev, Apify and websites (`tests/helpers.py`).
 `helpers.py` also refuses every name lookup and connection except the PC's own, so a code path a fake misses fails
 like a dead network instead of reaching the internet, and `run_all.py` fails the whole run if any test tried.
 
 **The fault test** (`tests/test_faults.py`) is the safety net for design rules 12-15. Its fake stands where urllib
-meets the internet, so the miner's own request, retry, parsing and error code runs unchanged. It breaks Google,
+meets the internet, so Leadvark's own request, retry, parsing and error code runs unchanged. It breaks Google,
 Gemini, Jev, Apify, the Google Sheet, the websites and this PC's own connection in every way listed at its top (timed
 out, reset, cut off halfway, busy, refused, over quota, empty, not JSON, the wrong shape, nonsense inside, an error
 nobody listed), at the first call, a later call and every call from one point on, with one worker and with several:
@@ -247,14 +247,14 @@ py -3.11 -m venv .venv-audit
 .venv-audit\Scripts\python.exe tools\audit.py
 ```
 
-`.venv-audit` is git-ignored and kept apart from the miner's own `.venv`, so a user's install stays small.
+`.venv-audit` is git-ignored and kept apart from Leadvark's own `.venv`, so a user's install stays small.
 
 | Check | Tool | Passes when |
 |---|---|---|
 | Offline tests | `tests/run_all.py` | every test passes |
 | Secret scan | `tools/scan_secrets.py --all` | no key, token, private address or sheet link in a tracked file |
 | Private files | `git ls-files` | no settings, key, sheet or `data/` file is tracked |
-| Version | `miner/__init__.py`, `CHANGELOG.md` | the version is the newest changelog entry |
+| Version | `leadvark/__init__.py`, `CHANGELOG.md` | the version is the newest changelog entry |
 | GitHub Actions | `.github/workflows/` | every action pinned to a full commit; read-only token |
 | Public files | | README, LICENSE, SECURITY, CHANGELOG, ROADMAP, this guide, the settings guide exist |
 | Hygiene | | no file over 1 MB, no Windows line endings, no TODO/FIXME left in the code |
@@ -264,7 +264,7 @@ py -3.11 -m venv .venv-audit
 | Code quality | Pylint | 9.0/10 or more, with three style choices off (see below) |
 | Dead code | Vulture | nothing unused at 80% confidence |
 | Complex functions | Radon | a WARN lists every function rated E or F (ROADMAP: split one when a change touches it) |
-| Coverage | coverage | the offline tests run 80% or more of `miner/` |
+| Coverage | coverage | the offline tests run 80% or more of `leadvark/` |
 
 A missing tool is a SKIP, never a silent PASS, and the exit code is 1 if any check FAILS. The thresholds are what
 the repo meets today: raise them as the code improves; never lower one to make a red line go away.
@@ -282,7 +282,7 @@ why-comment instead, and the rating shows that honestly.
 3. A test covers the change (a new fixture for a new web trap).
 4. `tests\run_all.py` passes, and the pre-commit hook (secret scan + tests) passes. Before a release,
    `tools\audit.py` shows no FAIL.
-5. `CHANGELOG.md` has a line, and `miner/__init__.py` has a new version for anything a user would notice.
+5. `CHANGELOG.md` has a line, and `leadvark/__init__.py` has a new version for anything a user would notice.
 6. User-facing text in plain short sentences; the AI is described as screening or filtering, nothing stronger (`tests/test_repo.py` enforces it).
 
 ## Adding a buying signal

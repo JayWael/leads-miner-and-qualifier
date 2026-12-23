@@ -1,4 +1,4 @@
-"""`python -m miner estimate --leads-per-day N`: what N leads a day would cost and how long each day's run takes.
+"""`python -m leadvark estimate --leads-per-day N`: what N leads a day would cost and how long each day's run takes.
 
 WHAT IT ANSWERS
 ---------------
@@ -199,7 +199,7 @@ def plan(leads_per_day, days_per_month=30, ratios=None, s=None, squares_open=Non
 
 def text(p):
     src = ("your own last run" if p["ratios_measured"] else
-           "typical numbers from the miner's tests (a dry run in your own area makes them yours)")
+           "typical numbers from Leadvark's tests (a dry run in your own area makes them yours)")
     lines = ["%s leads a day, %d days a month = %s leads a month. Ratios from %s: about %s leads per Google search."
              % (format(p["leads_per_day"], ","), p["days_per_month"], format(p["leads_per_month"], ","), src,
                 p["leads_per_search"]),

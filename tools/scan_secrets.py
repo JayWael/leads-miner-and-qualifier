@@ -44,8 +44,8 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
 ALLOWED_EMAIL = re.compile(r"(@example\.(com|org|net)$|\.example$|@users\.noreply\.github\.com$"
                            r"|^noreply@anthropic\.com$|@(test|invalid|localhost)$"
                            r"|\.(png|jpg|jpeg|svg|gif|webp)$)", re.I)
-# Example and placeholder addresses the code itself lists as junk to filter out (miner/website.py) and fixtures.
-ALLOWED_FILES_FOR_EMAILS = ("miner/website.py", "tests/")
+# Example and placeholder addresses the code itself lists as junk to filter out (leadvark/website.py) and fixtures.
+ALLOWED_FILES_FOR_EMAILS = ("leadvark/website.py", "tests/")
 TEXT_EXT = (".py", ".md", ".txt", ".json", ".gs", ".ps1", ".cmd", ".bat", ".html", ".csv", ".yml", ".yaml",
             ".toml", ".cfg", ".ini", "", ".gitignore", ".sh")
 
@@ -132,7 +132,7 @@ def main():
     a = ap.parse_args()
     mode = "all" if a.all else "staged"
     deny = ([], set())
-    deny_file = a.deny or os.environ.get("LEADMINER_DENY_FILE", "")
+    deny_file = a.deny or os.environ.get("LEADVARK_DENY_FILE", "")
     if deny_file:
         deny = load_deny(deny_file)
     try:

@@ -4,8 +4,8 @@
 # ---
 # The pre-commit hook already runs both on the maintainer's PC, but a contributor's PC may not have the hook, and a
 # pull request from a stranger never ran it at all. This is the same check, done where everyone can see the result.
-# * Windows only: the miner is Windows-only (Task Scheduler, pythonw, Notepad).
-# * Two Pythons: the oldest one the miner supports (3.11) and the newest one GitHub offers (3.x).
+# * Windows only: Leadvark is Windows-only (Task Scheduler, pythonw, Notepad).
+# * Two Pythons: the oldest one Leadvark supports (3.11) and the newest one GitHub offers (3.x).
 # * Two shares, each on a machine of its own: these machines need many times longer than a PC, and on one of them the whole
 #   suite ran past the time limit.
 # * Read-only token, actions pinned to a full commit (the tag in the comment): a changed or hijacked action tag
@@ -62,8 +62,8 @@ jobs:
           Set-Location -LiteralPath $home2
           powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 -NoPause
           if ($LASTEXITCODE -ne 0) { throw "setup.ps1 failed" }
-          .venv\Scripts\python.exe -m miner estimate --leads-per-day 100
-          if ($LASTEXITCODE -ne 0) { throw "the installed miner does not start" }
+          .venv\Scripts\python.exe -m leadvark estimate --leads-per-day 100
+          if ($LASTEXITCODE -ne 0) { throw "the installed Leadvark does not start" }
           Write-Host "--- the Python it was made with is removed, then setup runs again"
           (Get-Content .venv\pyvenv.cfg) -replace '^(home|executable) = .*', '$1 = C:\Gone\Python' |
             Set-Content .venv\pyvenv.cfg

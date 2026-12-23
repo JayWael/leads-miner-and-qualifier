@@ -6,8 +6,8 @@ Google, Gemini, Apify and the websites (see tests/helpers.py).
 The tests run in parts side by side, each in its own Python: one part per test file, and one per test of the fault
 test, which is by far the longest. WHY: the whole suite one after another takes over a minute, and a check that slow
 before every commit is a check people learn to skip. The total is compared with what a plain search for tests finds,
-so a part that ran nothing cannot pass for a success. `--coverage FILE` (tools/audit.py) also records which of the
-miner's lines ran: one FILE.<something> per part, for `coverage combine`. `--share 1/2` runs every second part only: GitHub
+so a part that ran nothing cannot pass for a success. `--coverage FILE` (tools/audit.py) also records which of Leadvark's
+lines ran: one FILE.<something> per part, for `coverage combine`. `--share 1/2` runs every second part only: GitHub
 gives each share a machine of its own.
 """
 import concurrent.futures
@@ -62,7 +62,7 @@ def run_part(part):
     """(part, passed, how many tests ran, its output, seconds) from one part in its own Python."""
     start = time.monotonic()
     data = option("--coverage")
-    measured = ["-m", "coverage", "run", "--source=miner", "--parallel-mode", "--data-file=" + data] if data else []
+    measured = ["-m", "coverage", "run", "--source=leadvark", "--parallel-mode", "--data-file=" + data] if data else []
     p = subprocess.run([sys.executable, *measured, os.path.abspath(__file__), "--quiet", "--part", part], check=False,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                        errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))

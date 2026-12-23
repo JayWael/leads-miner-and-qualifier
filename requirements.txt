@@ -5,4 +5,4 @@
 dnspython>=2.9.2,<3   # mail-server (MX) checks in pure Python: no nslookup, so no console window ever opens
 beautifulsoup4>=4.12,<5 # reading business websites for emails and links
 soupsieve>=4.0.0,<5   # part of beautifulsoup4; named here only to require its fixed version
-openpyxl>=3.1,<4      # the Excel file output (miner/output.py) and tools/make_template.py
+openpyxl>=3.1,<4      # the Excel file output (leadvark/output.py) and tools/make_template.py

@@ -1,8 +1,8 @@
-"""`python -m miner estimate`: what the user's chosen volume will cost, measured on their own dry run.
+"""`python -m leadvark estimate`: what the user's chosen volume will cost, measured on their own dry run.
 
 WHY MEASURED, NOT GUESSED
 -------------------------
-How many leads one Google search yields depends entirely on the trade and the town: in the miner's tests it ranged
+How many leads one Google search yields depends entirely on the trade and the town: in Leadvark's tests it ranged
 from under 1 to 17. A cost estimate copied from someone else's niche would be wrong in both directions. So onboarding first runs a small real dry run in the user's own
 areas and categories, and this file scales THAT run's recorded numbers:
 
@@ -269,7 +269,7 @@ def main(as_json=False, leads_per_day=None, days=0, table=False):
         return main_volume(leads_per_day or 0, days, table, as_json)
     _, rec = latest_record()
     if not rec:
-        print("No run with leads yet: run `python -m miner run --count 10 --dry-run` first.")
+        print("No run with leads yet: run `python -m leadvark run --count 10 --dry-run` first.")
         return 1
     s = settings_mod.load()
     e = estimate(rec, s, jobs_record())

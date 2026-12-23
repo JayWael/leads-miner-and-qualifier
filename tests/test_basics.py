@@ -8,7 +8,7 @@ import unittest
 
 from helpers import HomeCase, places_fixture, TODAY
 
-from miner import common, costs, filters, known, leadnorm, settings as settings_mod, sweep
+from leadvark import common, costs, filters, known, leadnorm, settings as settings_mod, sweep
 
 
 class Normalisers(unittest.TestCase):
@@ -57,11 +57,11 @@ class Normalisers(unittest.TestCase):
         self.assertEqual(leadnorm.chain_name("\u7518\u516b\u672c\u5e97"), "\u7518\u516b\u672c\u5e97")   # the name itself
         self.assertEqual(leadnorm.chain_name("Main Street Store"), "main street store")
 
-    def test_the_user_agent_names_the_miner_and_nothing_else(self):
+    def test_the_user_agent_names_leadvark_and_nothing_else(self):
         # The standard form for a program: it says what it is and never pretends to be a browser. Its name is the
         # one robots.txt rules are matched against.
         self.assertRegex(common.USER_AGENT,
-                         r"^Mozilla/5\.0 \(compatible; LeadsMinerAndQualifier/\d+\.\d+\.\d+\)$")
+                         r"^Mozilla/5\.0 \(compatible; Leadvark/\d+\.\d+\.\d+\)$")
         self.assertIn(common.ROBOTS_NAME + "/", common.USER_AGENT)
 
     def test_private_network_addresses_are_never_fetched(self):
@@ -115,7 +115,7 @@ class Normalisers(unittest.TestCase):
         self.assertEqual(strip(""), "")
 
     def test_the_opener_refuses_anything_but_the_web(self):
-        from miner import common
+        from leadvark import common
         with self.assertRaises(common.HttpError):
             common.http_text("file:///C:/Windows/win.ini")
         with self.assertRaises(common.HttpError):
@@ -252,7 +252,7 @@ class Filters(HomeCase):
         self.assertEqual([e["place_id"] for e in sweep.mixed([brand, indie], cfg)], ["indie", "brand"])
 
     def test_shops_sharing_an_unknown_booking_site_are_not_a_chain(self):
-        # The miner cannot list every booking platform: a shared website counts only when the name carries it.
+        # Leadvark cannot list every booking platform: a shared website counts only when the name carries it.
         s = self.settings()
         recs = {str(i): {"name": "Salon %s" % n, "website": "https://www.bookingplace.example/salon-%s" % n}
                 for i, n in enumerate(("marie", "julie", "anna", "lea"))}
@@ -313,7 +313,7 @@ class Costs(HomeCase):
             costs.places_left("atmosphere", b)
         self.assertIn("spends nothing", str(caught.exception))
         # `run` and `status` say so in that sentence, not in a crash report.
-        from miner import __main__ as cli, run
+        from leadvark import __main__ as cli, run
         self.write_settings()
         self.write_key("places")
         self.assertIn("spends nothing", run.run()["stopped"])
@@ -361,7 +361,7 @@ class SetupCommands(HomeCase):
     """The commands onboarding runs answer in a sentence, whatever state they find."""
 
     def said(self, *args):
-        from miner import __main__ as cli
+        from leadvark import __main__ as cli
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = cli.main(list(args))
         return code, out.getvalue()
@@ -422,7 +422,7 @@ class OnboardTools(HomeCase):
         import contextlib
         import io
         import json
-        from miner import common, onboard, places
+        from leadvark import common, onboard, places
         self.patch(common, "read_key", lambda name: "test-key-not-real")
         self.patch(places, "area_viewport", lambda *a, **k: {
             "viewport": {"low": {"latitude": 53.48, "longitude": -2.24},
@@ -439,7 +439,7 @@ class OnboardTools(HomeCase):
         import contextlib
         import io
         import json
-        from miner import common, onboard, places
+        from leadvark import common, onboard, places
         self.write_settings()
         self.patch(common, "read_key", lambda name: "test-key-not-real")
         self.patch(places, "area_viewport", lambda *a, **k: {

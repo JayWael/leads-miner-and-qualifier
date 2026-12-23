@@ -5,7 +5,7 @@ answers. Suggest an answer whenever you can ("Most people pick 20 a day; is that
 summary of the answers in your head. Write a first `settings.json` at stage 7 (its test commands need the country and
 language) and the final one at stage 8, after the user has seen the summary.
 
-Commands below are written as `miner <command>`: run them as `.venv\Scripts\python.exe -m miner <command>` from
+Commands below are written as `leadvark <command>`: run them as `.venv\Scripts\python.exe -m leadvark <command>` from
 this folder. Field names refer to `settings.json`; every field is explained in
 [docs/SETTINGS.md](../docs/SETTINGS.md). [settings.example.json](../settings.example.json) shows a finished one.
 
@@ -22,7 +22,7 @@ Say, in your own words and briefly:
 
 - What it does: finds local businesses that need what they sell, every day, and adds them to a Google Sheet
   with the reasons (a matching complaint in their reviews, no website, and so on).
-- What it costs: nothing inside Google's and Gemini's free allowances, which the miner is built to stay inside.
+- What it costs: nothing inside Google's and Gemini's free allowances, which Leadvark is built to stay inside.
   Google asks for a card on file even for the free use. Two things are optional and paid: Apify, beyond $5 a month,
   and Jev, an AI that can screen the reviews and check each business, at cents a month.
 - How long setup takes: 30 to 45 minutes, most of it making two keys.
@@ -77,17 +77,17 @@ Ask:
 2. Which cities, regions or neighbourhoods? Or a point and a distance ("10 km around the city centre")?
    → `area.areas`: `{"name": "Manchester, UK"}`, or `{"name": "Around the office", "center": [lat, lng],
    "radius_km": 10}`. Use a circle when they name a point and a distance. The `center` must be the one
-   `miner try-area "<the place>"` prints (stage 7), never coordinates from memory: a wrong point sends every search
+   `leadvark try-area "<the place>"` prints (stage 7), never coordinates from memory: a wrong point sends every search
    to the wrong streets.
 3. Which language do the businesses' customers write reviews in? → `area.language` (`en`, `pt`, `de`...).
 
-Tell them: a big city has many map squares; the miner works outward from the centre of each area.
+Tell them: a big city has many map squares; Leadvark works outward from the centre of each area.
 
 ## Stage 4. Which buying signals matter
 
 Explain each signal in one line and ask which ones they want. Default suggestions in brackets.
 
-1. **Complaints in reviews** [on]: reviews that describe the problem from stage 1. By default the miner reads the
+1. **Complaints in reviews** [on]: reviews that describe the problem from stage 1. By default Leadvark reads the
    up to 5 reviews Google returns with each business (free). Apify can instead search ALL of a business's reviews
    for keywords (more matches, costs money: about $0.002 a run plus $0.0004 a review). Ask:
    - Free 5 reviews, Apify, or both? → `signals.review_complaints.source` (`google`, `apify`, `both`).
@@ -96,7 +96,7 @@ Explain each signal in one line and ask which ones they want. Default suggestion
    - Which star ratings? [1 to 4] → `stars`.
    Then write the answers the AI sorts reviews into (`levels`): `clear` (the reviewer says the problem happened to
    them or they saw it), `hint` (suggests it without saying it), `no` (always the last one). Each ends with a "Not
-   when..." sentence naming what it is confused with. Start from `DEFAULT_LEVELS` in `miner/settings.py` and fit the
+   when..." sentence naming what it is confused with. Start from `DEFAULT_LEVELS` in `leadvark/settings.py` and fit the
    words to the problem. **Add one answer for each thing customers say that is close to the problem but not the same**,
    between `clear` and `no`, and ask the user about each: "Does this count for you?" (For pests: "found a hair in the
    food".) This matters more than which AI is chosen: naming the near misses of one problem took both AIs from about
@@ -111,7 +111,7 @@ Explain each signal in one line and ask which ones they want. Default suggestion
 4. **Rating range** [off]: for example 3.0 to 4.4 stars, businesses that are fine but not great.
 5. **Paid ads** [off, needs Apify]: Google ads (by the business's own website) and Facebook ads (by its page).
 6. **Hiring** [off, needs Apify]: a job ad related to what the user sells (`job_titles`, `location`), searched once a
-   week. The job board tool covers about 60 countries; if `miner check` says it does not cover the user's country,
+   week. The job board tool covers about 60 countries; if `leadvark check` says it does not cover the user's country,
    say so and leave hiring off.
 
 Then the free filters (suggest, then confirm): at least how many reviews [5] (`leads.min_reviews`), phone number
@@ -127,15 +127,15 @@ Ask:
    want days off. The PC must be on and the user signed in; a missed run catches up when the PC is back.
 
 Say that the real monthly cost comes from the dry run in stage 9; if the plan needs more Google searches than the
-free 1,000 a month, the miner simply pauses until next month unless they raise the budget.
+free 1,000 a month, Leadvark simply pauses until next month unless they raise the budget.
 
 ## Stage 6. Keys
 
-First run `miner check`. A key whose line already says READY was made earlier (the user may have done the guides
+First run `leadvark check`. A key whose line already says READY was made earlier (the user may have done the guides
 ahead of time): say so and skip its guide, but still ask the question listed under it. Do the others one at a
-time, each with its guide. After each, run `miner check` and read its line for that key aloud.
+time, each with its guide. After each, run `leadvark check` and read its line for that key aloud.
 
-1. **Google Places key** (required): [google-places-key.md](google-places-key.md). Then `miner key places`.
+1. **Google Places key** (required): [google-places-key.md](google-places-key.md). Then `leadvark key places`.
    Ask: "Do you already use other Google Maps services on the same Google billing account?" If yes, the free 1,000
    searches are shared: lower `budgets.places_monthly.atmosphere` to what is left.
 2. **The AI that screens the reviews** (only when the review signal is on; without it that signal stays blank, "not
@@ -151,8 +151,8 @@ time, each with its guide. After each, run `miner check` and read its line for t
    | Above about 3,000 leads a day | Needs billing: about $5 a month per 1,000 leads a day | The same price per review, no daily limit |
    | What happens to the review text | On the free tier Google may use it to improve its products | OpenRouter does not train on it |
 
-   - **Gemini** (`"gemini"`): [gemini-key.md](gemini-key.md). Then `miner key gemini`.
-   - **Jev** (`"jev"`): [openrouter-key.md](openrouter-key.md). Then `miner key openrouter`, and ask for the most it may
+   - **Gemini** (`"gemini"`): [gemini-key.md](gemini-key.md). Then `leadvark key gemini`.
+   - **Jev** (`"jev"`): [openrouter-key.md](openrouter-key.md). Then `leadvark key openrouter`, and ask for the most it may
      cost a month [1 dollar] → `budgets.jev_monthly_usd`. With 0 there it does not run.
 
    They can change their mind later: the other key, the other word in `screener`, and the reviews are screened again.
@@ -171,8 +171,8 @@ time, each with its guide. After each, run `miner check` and read its line for t
    most Jev may cost a month [1 dollar] → `budgets.jev_monthly_usd` (one limit for the reviews and the checks together).
    Do not offer checks for their own trade yet: those come after the first runs, from real leads
    ([docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md)). If they ask for one now, write it down in
-   `data\ideal-customer.md` and make it after the dry run in stage 9, with `miner try-check "<name>"` on what that run found.
-4. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `miner key apify`, and
+   `data\ideal-customer.md` and make it after the dry run in stage 9, with `leadvark try-check "<name>"` on what that run found.
+4. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `leadvark key apify`, and
    ask for a monthly cap in dollars [4.50, inside the free $5] → `budgets.apify_monthly_usd`.
 
 A key line that says BROKEN: read the message, follow the guide's "If it fails" section, never retry blindly.
@@ -181,10 +181,10 @@ A key line that says BROKEN: read the message, follow the guide's "If it fails" 
 
 Write a first `settings.json` with what you have so far (so the commands can read the country and language), then:
 
-1. For each named area: `miner try-area "<name>"`. Show the user what Google matched and how big it is. If Google
+1. For each named area: `leadvark try-area "<name>"`. Show the user what Google matched and how big it is. If Google
    matched the wrong place, make the name more exact ("Springfield, Illinois"). For a circle, copy the `center` it
    prints into that area's `center`.
-2. For each category: `miner try-category --area "<first area>" --type <included_type> --query "<query>"`.
+2. For each category: `leadvark try-category --area "<first area>" --type <included_type> --query "<query>"`.
    Show the names that came back. Ask: "Are these the kind of businesses you mean?" If many are wrong, change the
    type or the words and try again. Each try costs two to four of the 5,000 free "Pro" searches, not the 1,000 the
    daily run uses. When the result has a `note` that the square was widened, pass it on: trades that visit their
@@ -196,34 +196,34 @@ Write a first `settings.json` with what you have so far (so the commands can rea
 Ask: "Google Sheet (recommended: a daily email too) or an Excel file on this PC?"
 
 - **Google Sheet**: if `sheet.json` already has a `url`, the sheet was connected earlier: set `output.kind` to
-  `sheet`, run `miner check`, and if its Google Sheet line says READY, skip the guide. Otherwise follow
+  `sheet`, run `leadvark check`, and if its Google Sheet line says READY, skip the guide. Otherwise follow
   [google-sheet.md](google-sheet.md) with them. Then ask: "Do you want one email a day with
   the result?" [yes] → `output.daily_email`. It goes to the Google account that owns the sheet unless they name
   another address (`output.email_to`).
 - **Excel file**: `output.kind` = `excel`. Leads go to `data\leads.xlsx` (then `leads-2.xlsx` after 25,000 leads), with a "Read me" tab explaining each
-  column. No daily email. Tell them: close the file before the daily run's time, because Windows does not let the
-  miner add rows to a file that is open in Excel (the run then stops and the next one adds them).
+  column. No daily email. Tell them: close the file before the daily run's time, because Windows does not let Leadvark
+  add rows to a file that is open in Excel (the run then stops and the next one adds them).
 - **CSV** only if they ask for one to import into another tool: `output.kind` = `csv`, `data\leads.csv`. Do not
   offer it for Excel: Excel shows a CSV wrongly on many PCs (phone numbers lose their "+", and on a German or
   French Windows every row lands in one column).
 
 Now show the whole plan in plain words (not JSON): what they sell, the categories, the areas, each signal, the
 filters, how many and when, where the leads go. Ask: "Is this right?" Fix anything, then write the final
-`settings.json` and run `miner check`. Every line must say READY (or MISSING for a key they chose not to use).
+`settings.json` and run `leadvark check`. Every line must say READY (or MISSING for a key they chose not to use).
 
 ## Stage 9. Dry run, shown to the user
 
 Say first: "This will search Google for real (using some of the free searches) and screen reviews, but write
 nothing to your sheet." Then:
 
-1. `miner run --count 10 --dry-run`. It can take a few minutes.
+1. `leadvark run --count 10 --dry-run`. It can take a few minutes.
 2. Show the report, then the leads as a short table: name, town, phone, review quote, website signals, signals
    found. Read them from the run record's `preview` (every column of the first 15 leads, in `data\runs\`). The
    user can open the whole list too: the report names the preview file (an Excel file).
 3. For every review quote, ask: "Is this the problem you fix?" If the AI marked reviews the user disagrees with,
    reword the `levels` or the `keywords` and run the dry run again (it reuses the businesses already found, so it
    costs almost no new searches).
-4. Look at the names for national brands and big chains (a fashion, supermarket, phone or bank brand). The miner
+4. Look at the names for national brands and big chains (a fashion, supermarket, phone or bank brand). Leadvark
    finds a chain by meeting its branches, so a brand with one branch in the searched squares gets through on the
    first runs. Name the ones you spot and ask: "These look like chains. Shall I skip them?" On a yes, add one
    distinctive word or phrase of each name to `leads.skip_name_words` (whole words: "bruna" skips "Bruna", not
@@ -233,7 +233,7 @@ nothing to your sheet." Then:
    others?" Change the setting that explains it, not the names one by one, and write the number in the file's log. It is
    the first of the two numbers you will work on from now on. An AI check of their own is made and tried here, before the
    first real run: parts 4 and 5 of [docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md).
-6. `miner estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
+6. `leadvark estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
    budget, Jev and Apify dollars against their caps, how long the areas last. If the plan does not fit, suggest fewer leads
    per run, fewer days, or more areas. If it has a "Google Cloud" line, the daily limit they set in stage 6 is too
    low for the plan: walk them through raising it (google-places-key.md, step 6) before the first real run.
@@ -242,15 +242,15 @@ Ask: **"Shall I make the first real run now?"** Wait for a clear yes.
 
 ## Stage 10. First real run and the schedule
 
-1. `miner daily`: the same job the Windows task will start each day (self-test, the run, the daily email), so
+1. `leadvark daily`: the same job the Windows task will start each day (self-test, the run, the daily email), so
    the user sees all of it work once while you are both watching. Show the report it prints. Point to the new
    rows in their sheet (or `data\leads.xlsx`). If they chose the daily email, ask them to check their inbox (it goes
-   to the Google account that owns the sheet, or to `output.email_to`). `miner run` sends no email: it is for
+   to the Google account that owns the sheet, or to `output.email_to`). `leadvark run` sends no email: it is for
    "run it now" later. Today then counts as done: the schedule's first run is the next chosen day.
-2. Ask: "Shall I set up the daily run for <days> at <time>?" On yes: `miner schedule install`, then
-   `miner schedule show`.
+2. Ask: "Shall I set up the daily run for <days> at <time>?" On yes: `leadvark schedule install`, then
+   `leadvark schedule show`.
 3. Set `"onboarding_complete": true` in `settings.json`.
-4. Show them their page: ask them to double-click "Open Leads Miner" in this folder. Go through one lead with them (the
+4. Show them their page: ask them to double-click "Open Leadvark" in this folder. Go through one lead with them (the
    number, what the customer wrote, the signs) and the buttons. It is where they work from now on.
 5. Tell them how to talk to you about it later: "run it now", "pause it", "how is it going?", "change my area". And: "Tell
    me each week which leads were good and which were not. I will use it to bring you more of the good ones."

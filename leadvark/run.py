@@ -1,4 +1,4 @@
-"""One lead run, start to finish, as one command: `python -m miner run --count 20` (add --dry-run to write nothing).
+"""One lead run, start to finish, as one command: `python -m leadvark run --count 20` (add --dry-run to write nothing).
 
 WHY THE WHOLE RUN IS ONE FIXED PIECE OF CODE
 --------------------------------------------
@@ -345,7 +345,7 @@ def run(count=None, dry_run=False, resume=False, raw_settings=None, out=None, by
             return _run(count, dry_run, resume, raw_settings, out, by)
     except common.Busy:
         return _run(count, dry_run, resume, raw_settings, out, by,
-                    stop_now="another miner run is going on right now, so this one did not start (nothing was spent)")
+                    stop_now="another Leadvark run is going on right now, so this one did not start (nothing was spent)")
 
 
 def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint: disable=too-many-arguments
@@ -560,7 +560,7 @@ def _run(count, dry_run, resume, raw_settings, out, by, stop_now=""):  # pylint:
     rec["built"] = len(good) + len(held)
     if held and not dry_run:
         # Marked so the next run does not pay to rebuild the same faulty row every day.
-        # `python -m miner forget <place id>` lets one be tried again after a fix.
+        # `python -m leadvark forget <place id>` lets one be tried again after a fix.
         ids = {h["row"]["Place ID"] for h in held}
         known_mod.mark([c for c in cands if c["place_id"] in ids], "rejected", "held back for bad data")
     if dry_run:

@@ -1,11 +1,13 @@
-# Leads Miner and Qualifier
+<img src="docs/images/logo.svg" alt="" width="84">
+
+# Leadvark
 
 **Fresh local leads every day, each checked for signs it needs what you sell.**
 
 Created by **[Jay Wael](https://www.jaywael.com)**, who builds systems that find and qualify leads, from the internet
 to the CRM. See his work at **[www.jaywael.com](https://www.jaywael.com)**.
 
-You built a service, and now you need clients for it. Tell the miner what you sell, to which kind of business, and
+You built a service, and now you need clients for it. Tell Leadvark what you sell, to which kind of business, and
 where. Every day it searches Google Maps, skips every business it has already found, reads each new business's own
 website and reviews, and adds the new ones to your Google Sheet (or an Excel file) with the reasons to call that it
 found next to each one, the likeliest first:
@@ -19,15 +21,15 @@ found next to each one, the likeliest first:
 A web designer gets shops whose website has no mobile layout. A cleaning company gets gyms whose members complain
 about the showers. You describe the trade and the problem: nothing about either is built in.
 
-![The miner's own page: today's leads, a map of the area that shows what is searched so far, and one lead with the reason to call it](docs/images/page.png)
+![Leadvark's own page: today's leads, a map of the area that shows what is searched so far, and one lead with the reason to call it](docs/images/page.png)
 
-*(The miner's own page, with made-up businesses. It runs on your PC and opens with a double-click.)*
+*(Leadvark's own page, with made-up businesses. It runs on your PC and opens with a double-click.)*
 
 It runs on your own Windows PC, with your own free Google keys. Your own [Claude Code](https://claude.com/claude-code)
 sets it up with you: it asks plain questions, a few at a time, tests your answers against Google, shows you a dry
 run, and only then makes the first real run. No subscription, no shared lead database.
 
-> **Status: version 0.5.** Every part has automated tests that run offline, on GitHub,
+> **Status: version 0.6.** Every part has automated tests that run offline, on GitHub,
 > for every change. Before release it was run live, from onboarding to the daily email, for different trades in
 > several countries. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -36,7 +38,7 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 | | What you get | Why it matters |
 |---|---|---|
 | **Reasons, not just phone numbers** | Each lead is checked for evidence of the problem you fix: the exact sentence from a Google review, a gap on its website ("no online booking"), long closed hours, and, with the optional paid checks, ads it runs or jobs it posts. What it finds is written next to the lead, and each day's leads come sorted with the most reasons first. | You call the likeliest buyers first, and open with their problem, not a cold pitch. |
-| **Quotes nobody made up** | The AI only points at a sentence; the miner copies that sentence word for word from the review. | No invented "evidence" in front of a customer. |
+| **Quotes nobody made up** | The AI only points at a sentence; Leadvark copies that sentence word for word from the review. | No invented "evidence" in front of a customer. |
 | **Never the same business twice** | It remembers every business it has seen and every one already in your sheet. | Your list grows only with new names, and no business is bought or checked twice. |
 | **Yours, on your PC** | Your keys, your sheet, your data. Nothing is sent to us: there is no server of ours. | No vendor holds your list, and no competitor buys the same one. |
 | **Free to start, honest about cost** | Free up to about 140 leads a day, seven days a week. Before anything paid, it measures a dry run in your area and shows the monthly cost and the most its limits allow. Every paid service has a hard cap. | No surprise bills. |
@@ -54,13 +56,13 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 - **Yes, if you already sell to local businesses** (an agency, a trade supplier, a B2B service) and want new ones all the
   time.
 - **For calls, and for email too.** Every lead has a phone number, unless you turn that rule off. About 4 in 10 also have
-  an email, taken from the business's own website (104 of 236 businesses in live tests; your trade will differ). The
-  miner finds the leads. You write to them or call them yourself: see [Responsible use](#responsible-use) first.
+  an email, taken from the business's own website (104 of 236 businesses in live tests; your trade will differ). Leadvark
+  finds the leads. You write to them or call them yourself: see [Responsible use](#responsible-use) first.
 - **10 leads a day, or 500, or up to 10,000.** Up to about 140 a day is free, and
   [this table](#more-leads-a-day) shows what more costs.
 - **Not for** finding private people, or businesses that are not on Google Maps. It needs a Windows PC.
 
-| | Lead database | Google Maps scraper | By hand | **This miner** |
+| | Lead database | Google Maps scraper | By hand | **Leadvark** |
 |---|---|---|---|---|
 | Fresh every day | Rarely | Yes | Yes | **Yes** |
 | Checks each lead for a reason to call | No | No | Yes, slowly | **Yes** |
@@ -70,23 +72,23 @@ run, and only then makes the first real run. No subscription, no shared lead dat
 
 ## What it costs you
 
-The miner itself is free (MIT licence). You need a paid Claude plan for Claude Code: onboarding (30 to 45 minutes of
+Leadvark itself is free (MIT licence). You need a paid Claude plan for Claude Code: onboarding (30 to 45 minutes of
 conversation) and any check-ins use some of your plan's usage. The daily runs use none: they are a plain program
 that Windows starts, with no AI agent in the loop.
 
-At up to about 140 leads a day, every day of the week, the services below cost nothing: the miner stays inside their free allowances
+At up to about 140 leads a day, every day of the week, the services below cost nothing: Leadvark stays inside their free allowances
 by default.
 
 | Service | What it is for | Cost |
 |---|---|---|
-| Google Places API | Finding businesses, their phone, website, hours and up to 5 reviews | **Free for 1,000 searches a month.** One search returns up to 20 businesses. The miner stops at 950 by default. Google asks for a billing account (a card) even for free use; you can also set a daily limit in Google Cloud as a second lock. |
+| Google Places API | Finding businesses, their phone, website, hours and up to 5 reviews | **Free for 1,000 searches a month.** One search returns up to 20 businesses. Leadvark stops at 950 by default. Google asks for a billing account (a card) even for free use; you can also set a daily limit in Google Cloud as a second lock. |
 | **The AI that screens the reviews**, your choice: Gemini | Sorts each review by the problem you fix | **Free key, no card**, up to 500 requests a day (about 3,000 leads). Above that Google needs billing: about $0.14 per 1,000 reviews. |
 | or Jev (TypeSafe's decision model, through OpenRouter) | The same job | **Paid, cents a month:** about $0.04 per 1,000 reviews, from credit you buy first ($5 is the usual start, plus a small fee). No daily limit. Off unless you choose it and set a monthly cap. |
 | AI checks (optional) | Jev also checks each business: is it the kind you want, is the website its own, whose email is it | About $0.08 per 1,000 leads for all four, from the same credit. Off unless you turn them on and set a monthly cap. |
 | Apify (optional) | Searching *all* of a business's reviews for your keywords, Google and Facebook ads, job ads | Free plan: $5 of credit a month. Off unless you turn it on and set a monthly cap. |
 | Google Sheets + Apps Script | Your lead list and the daily email | Free. |
 
-Before the first real run, the miner measures a small dry run in **your** area and **your** trade and shows you what
+Before the first real run, Leadvark measures a small dry run in **your** area and **your** trade and shows you what
 your chosen volume will use each month ("about 380 of your 950 free searches"). How many leads one search finds
 depends on the trade and the town, so the estimate is measured, never guessed.
 
@@ -107,9 +109,9 @@ optional Apify checks off, the total with Gemini):
 | 10,000 | 65,220 | $2,569 | $53 | $15.12 | $2,622 | $0.009 | 3.4 |
 
 These are estimates, not quotes: your trade and town change every number. For your own figure, run
-`python -m miner estimate --leads-per-day 2000` (any number up to 10,000). After a dry run in your area it uses your
+`python -m leadvark estimate --leads-per-day 2000` (any number up to 10,000). After a dry run in your area it uses your
 measured numbers and lists the settings to change. Prices come from the services' public price lists (the source
-and date are in `miner/costs.py`). Big volumes need areas big enough to hold that many businesses: the estimate says
+and date are in `leadvark/costs.py`). Big volumes need areas big enough to hold that many businesses: the estimate says
 how long yours will last.
 
 ## What you need
@@ -131,14 +133,14 @@ into the chat: it opens a Notepad window for each key, and the key stays in a fi
 
 ## Your page
 
-Double-click **Open Leads Miner** in the folder (if Windows asks, choose **Run**). Your browser opens a page that only
+Double-click **Open Leadvark** in the folder (if Windows asks, choose **Run**). Your browser opens a page that only
 this PC can reach:
 
 - **Before setup** it shows what to do next and what is already done.
 - **After setup** your newest leads are on the left and one call is on the right: who to call, the number (click the
   icon next to it to copy it), what a customer wrote with your own search words marked, and every sign that was found.
   The arrow keys go through the list.
-- **The map is your area**, on the miner's own search grid, whether that is one town or a whole country. Dark squares are
+- **The map is your area**, on Leadvark's own search grid, whether that is one town or a whole country. Dark squares are
   searched, light ones are still to dig. Next to it: how long the area lasts at your pace, and how much of your monthly
   limit of Google searches is used.
 - **The calculator** says what 5 to 10,000 leads a day would cost you each month. Push the cart along its rail: it shows
@@ -191,7 +193,7 @@ your sheet, so with the Excel or CSV file there is none; each day's result is in
 - Keys live in `google-places-key.txt`, `gemini-key.txt`, `openrouter-key.txt` and `apify-key.txt` in this folder. `.gitignore` keeps them,
   `settings.json`, `sheet.json` and `data/` out of git, and a scan blocks any commit that contains something shaped
   like a key.
-- Everything the miner learns stays in `data/` on your PC. What leaves your PC:
+- Everything Leadvark learns stays in `data/` on your PC. What leaves your PC:
   - **Google Places**: your search words and map squares.
   - **Gemini, or OpenRouter for Jev** (the one you chose): the text of the reviews to screen, with the problem you
     described. On Gemini's free tier Google may use what is sent to improve its products; OpenRouter does not train on it.
@@ -199,15 +201,15 @@ your sheet, so with the Excel or CSV file there is none; each day's result is in
     your own words for the customers you look for.
   - **Apify** (only for the checks you turn on): Google place IDs with your review keywords, website addresses
     (Google ads), Facebook page addresses (Facebook ads), or your job titles and area (job ads).
-  - **The businesses' own websites**: the miner reads a few pages of each, like a visitor, from your internet
-    connection, so the sites see your IP address. It names itself as a program (`LeadsMinerAndQualifier`), never as
+  - **The businesses' own websites**: Leadvark reads a few pages of each, like a visitor, from your internet
+    connection, so the sites see your IP address. It names itself as a program (`Leadvark`), never as
     a browser, and skips any site whose robots.txt asks programs to stay away. It also looks up each email
     address's mail server (a DNS lookup, as any email program does).
   - **Your own Google Sheet**, which also sends you the daily email. With the Excel or CSV file, nothing is sent.
 
 ## Responsible use
 
-The miner finds businesses and reasons to call them. How you contact them is your responsibility, and the rules
+Leadvark finds businesses and reasons to call them. How you contact them is your responsibility, and the rules
 depend on where you and they are. Some to know before the first call or email:
 
 - **United States:** the Telephone Consumer Protection Act (TCPA) and the
@@ -230,29 +232,29 @@ Claude runs these for you; they are listed so you can see there is nothing hidde
 
 | Command | What it does |
 |---|---|
-| `python -m miner check` | Tests every key, the sheet and the settings. Spends nothing. |
-| `python -m miner run --count 10 --dry-run` | A full run that writes nothing. |
-| `python -m miner run` | A real run (no email). `--resume` continues today's stopped run: the same number of leads, and no search is paid for twice. |
-| `python -m miner daily` | The daily job the Windows task starts: a self-check, a real run, and the daily email. Once a day. |
-| `python -m miner estimate` | What your plan will use each month, measured on your own runs. |
-| `python -m miner estimate --leads-per-day 2000` (`--days 30`, `--table`) | What any daily volume up to 10,000 would cost and how long each run would take. Writes nothing. |
-| `python -m miner status` | This month's usage against your budgets. |
-| `python -m miner ui` | Opens your page in the browser, the same as double-clicking **Open Leads Miner**. |
-| `python -m miner schedule install` / `show` / `remove` | The daily Windows task. |
-| `python -m miner selftest` | A fast check of the install that uses no internet. |
-| `python -m miner key places` (or `gemini`, `openrouter`, `apify`) | Opens that key's file in Notepad, so the key never passes through the chat. |
-| `python -m miner sheet-setup` | Connects your Google Sheet (onboarding). |
-| `python -m miner try-area "<place>"` | Shows how Google understands an area name (onboarding; free). |
-| `python -m miner try-category --area "<place>" --type <type> --query "<words>"` | Shows what one category finds in a small square of the area (onboarding; free). |
-| `python -m miner try-check "<name>"` (`--count 30`, `--left-out`, `--fresh`) | Tries one AI check on businesses already found and compares its answers with yours. Writes nothing to your list. Costs a fraction of a cent. |
-| `python -m miner forget <place id>` | Lets a held-back or skipped business be tried again. |
+| `python -m leadvark check` | Tests every key, the sheet and the settings. Spends nothing. |
+| `python -m leadvark run --count 10 --dry-run` | A full run that writes nothing. |
+| `python -m leadvark run` | A real run (no email). `--resume` continues today's stopped run: the same number of leads, and no search is paid for twice. |
+| `python -m leadvark daily` | The daily job the Windows task starts: a self-check, a real run, and the daily email. Once a day. |
+| `python -m leadvark estimate` | What your plan will use each month, measured on your own runs. |
+| `python -m leadvark estimate --leads-per-day 2000` (`--days 30`, `--table`) | What any daily volume up to 10,000 would cost and how long each run would take. Writes nothing. |
+| `python -m leadvark status` | This month's usage against your budgets. |
+| `python -m leadvark ui` | Opens your page in the browser, the same as double-clicking **Open Leadvark**. |
+| `python -m leadvark schedule install` / `show` / `remove` | The daily Windows task. |
+| `python -m leadvark selftest` | A fast check of the install that uses no internet. |
+| `python -m leadvark key places` (or `gemini`, `openrouter`, `apify`) | Opens that key's file in Notepad, so the key never passes through the chat. |
+| `python -m leadvark sheet-setup` | Connects your Google Sheet (onboarding). |
+| `python -m leadvark try-area "<place>"` | Shows how Google understands an area name (onboarding; free). |
+| `python -m leadvark try-category --area "<place>" --type <type> --query "<words>"` | Shows what one category finds in a small square of the area (onboarding; free). |
+| `python -m leadvark try-check "<name>"` (`--count 30`, `--left-out`, `--fresh`) | Tries one AI check on businesses already found and compares its answers with yours. Writes nothing to your list. Costs a fraction of a cent. |
+| `python -m leadvark forget <place id>` | Lets a held-back or skipped business be tried again. |
 
-(Use `.venv\Scripts\python.exe` in place of `python`.) `python -m miner --version` shows which version you have;
+(Use `.venv\Scripts\python.exe` in place of `python`.) `python -m leadvark --version` shows which version you have;
 put it in any bug report.
 
 ## More of the right businesses
 
-The miner finds businesses in your trade. Which of them are worth a call for **you** is something only you know, so this part
+Leadvark finds businesses in your trade. Which of them are worth a call for **you** is something only you know, so this part
 is a conversation too. Tell your agent once a week which leads were good and which were not. It then:
 
 1. **Writes your ideal customer down**, in your words, and keeps a log of what it changed for it.
@@ -271,8 +273,10 @@ agent that can work in a folder ([AGENTS.md](AGENTS.md) points them to it).
 1. Get the new version: `git pull` in the folder, or download the new ZIP and copy these from your old folder into
    the new one: `settings.json`, `sheet.json`, the `*-key.txt` files and the `data` folder.
 2. Run `setup.ps1` again (it updates the packages).
-3. Ask Claude Code to run `miner check`. If "Google Sheet" says **UPDATE**, the script in your sheet needs the new
+3. Ask Claude Code to run `leadvark check`. If "Google Sheet" says **UPDATE**, the script in your sheet needs the new
    copy: Claude walks you through it (about 3 minutes, see `onboarding/google-sheet.md`).
+4. From a version before 0.6, when this was called "Leads Miner and Qualifier": ask Claude Code to set up the daily run
+   again, because the command has the new name too. The old Windows task goes away by itself then.
 
 [CHANGELOG.md](CHANGELOG.md) says what changed in each version.
 

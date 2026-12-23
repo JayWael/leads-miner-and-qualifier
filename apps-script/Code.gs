@@ -1,10 +1,10 @@
 /** @OnlyCurrentDoc  (Google then asks for access to THIS sheet only, not to all of your spreadsheets.) */
 
 /**
- * The Leads Miner and Qualifier's helper inside YOUR Google Sheet.
+ * Leadvark's helper inside YOUR Google Sheet.
  *
- * What it does: the miner on your PC sends it new leads, and it appends them to the "Leads" tab. It can also read
- * back which businesses are already in the sheet (so the miner never pays twice for one), and send you the daily
+ * What it does: Leadvark on your PC sends it new leads, and it appends them to the "Leads" tab. It can also read
+ * back which businesses are already in the sheet (so Leadvark never pays twice for one), and send you the daily
  * summary email from your own Gmail.
  *
  * Why it exists: writing to Google Sheets from a program normally needs a Google Cloud login that expires every 7
@@ -13,20 +13,20 @@
  * Safety:
  *  - Every request must carry TOKEN. Without it the script answers "wrong token" and does nothing.
  *  - It only ever ADDS rows below the last one. It never edits or deletes a row.
- *  - It refuses to write when the sheet's header row is not exactly the miner's column list, so a moved column can
+ *  - It refuses to write when the sheet's header row is not exactly Leadvark's column list, so a moved column can
  *    never shift your data.
  *  - Every append carries a batch id, and the last 30 ids are remembered: when a connection drops after the rows
- *    were written and the miner sends the same batch again, the rows are not written twice.
- *  - Email: one address per message and at most MAX_EMAILS_A_DAY a day. The miner sends one a day; the limit
+ *    were written and Leadvark sends the same batch again, the rows are not written twice.
+ *  - Email: one address per message and at most MAX_EMAILS_A_DAY a day. Leadvark sends one a day; the limit
  *    means that even someone who got hold of the token could not use your Gmail to send mail in bulk.
  *
- * Setup: onboarding/google-sheet.md, step by step. `python -m miner sheet-setup` writes a copy of this file with your
+ * Setup: onboarding/google-sheet.md, step by step. `python -m leadvark sheet-setup` writes a copy of this file with your
  * token already filled in (apps-script/Code.local.gs). Paste THAT copy, not this one.
  */
 var TOKEN = 'PASTE-TOKEN-HERE';
 var TAB = 'Leads';
 var VERSION = '2';
-// The same list, in the same order, as miner/leadnorm.py COLUMNS. The miner's self-test checks they match.
+// The same list, in the same order, as leadvark/leadnorm.py COLUMNS. Leadvark's self-test checks they match.
 var COLUMNS = [
   'Business Name', 'Category', 'Phone', 'Phone (international)', 'Email', 'Website', 'Street', 'City', 'Region',
   'Postal Code', 'Country', 'Rating', 'Reviews', 'Hours Closed / Week', 'Review Signal', 'Review Quote',
@@ -104,7 +104,7 @@ function doPost(e) {
                      rows_left: rowsLeft_(sh)});
     }
     if (!headerOk_(sh)) {
-      return reply_({ok: false, error: 'the header row of the "' + TAB + '" tab is not the miner\'s column list. ' +
+      return reply_({ok: false, error: 'the header row of the "' + TAB + '" tab is not Leadvark\'s column list. ' +
                      'Nothing was written. Restore row 1 from the template.'});
     }
     if (req.action === 'keys') {
@@ -129,7 +129,7 @@ function doPost(e) {
     }
     if (req.action === 'append') {
       if (JSON.stringify(req.columns) !== JSON.stringify(COLUMNS)) {
-        return reply_({ok: false, error: 'the miner and this script have different column lists: update the script'});
+        return reply_({ok: false, error: 'Leadvark and this script have different column lists: update the script'});
       }
       var rows = req.rows || [];
       if (!rows.length) {
@@ -193,7 +193,7 @@ function doPost(e) {
       }
       props2.setProperty(dayKey, String(sentToday + 1));
       var body = String(req.body || '') + '\n\nYour sheet: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl();
-      MailApp.sendEmail(to, String(req.subject || 'Leads Miner and Qualifier'), body);
+      MailApp.sendEmail(to, String(req.subject || 'Leadvark'), body);
       return reply_({ok: true, sent: true});
     }
     return reply_({ok: false, error: 'unknown action'});

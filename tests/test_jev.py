@@ -1,4 +1,4 @@
-"""The second screener, Jev (miner/jev.py): what it is asked, what is kept of its answers, and that it can never cost
+"""The second screener, Jev (leadvark/jev.py): what it is asked, what is kept of its answers, and that it can never cost
 more than the user's budget. No network: only the request itself is faked."""
 import hashlib
 import json
@@ -8,7 +8,7 @@ import unittest
 
 from helpers import HomeCase, SETTINGS
 
-from miner import common, costs, jev, preflight, reviews, screener, settings as settings_mod
+from leadvark import common, costs, jev, preflight, reviews, screener, settings as settings_mod
 
 LEVELS = {"clear": "They saw a pest.", "hint": "They hint at one.", "no": "Not about pests."}
 MOUSE = "Nice room. A mouse ran over the bread basket. We left."

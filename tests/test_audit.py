@@ -41,7 +41,7 @@ class PrivateFiles(unittest.TestCase):
             self.assertEqual(audit.check_private_files([name])["status"], "FAIL", name)
 
     def test_shipped_examples_are_not_private(self):
-        for name in ("settings.example.json", "docs/SETTINGS.md", "apps-script/Code.gs", "miner/data_files.py"):
+        for name in ("settings.example.json", "docs/SETTINGS.md", "apps-script/Code.gs", "leadvark/data_files.py"):
             self.assertEqual(audit.check_private_files([name])["status"], "PASS", name)
 
 

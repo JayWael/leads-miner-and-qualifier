@@ -7,7 +7,7 @@ import unittest
 
 from helpers import FakeApify, HomeCase
 
-from miner import apify, common, geo, settings as settings_mod, signals
+from leadvark import apify, common, geo, settings as settings_mod, signals
 
 
 def row(name, city="Manchester", website="", facebook=""):

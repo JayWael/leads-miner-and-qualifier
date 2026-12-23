@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs before every commit (setup.ps1 points git at this folder). Two gates, both must pass:
 #  1. the secret scan: no keys, tokens, private addresses, or words from the maintainer's private deny list
-#     (set LEADMINER_DENY_FILE to a file OUTSIDE the repo);
+#     (set LEADVARK_DENY_FILE to a file OUTSIDE the repo);
 #  2. every offline test.
 # Why: this repo is meant to be public, and a key pushed once stays in the history forever.
 PY=.venv/Scripts/python.exe

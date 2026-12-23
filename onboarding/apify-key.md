@@ -11,14 +11,14 @@ the job-ad check. About 3 minutes. No card needed for the free plan.
 
 ## The three locks on spending
 
-1. **Your monthly cap.** The miner keeps its own record of every dollar each run cost (as Apify reports it) and
+1. **Your monthly cap.** Leadvark keeps its own record of every dollar each run cost (as Apify reports it) and
    starts nothing that could go past your cap.
 2. **A ceiling on every run.** Each run is started with a maximum charge, so Apify itself stops a run that would
    cost more than expected.
-3. **Your account balance.** Before a paid step, the miner asks Apify how much of this month's credit is left.
+3. **Your account balance.** Before a paid step, Leadvark asks Apify how much of this month's credit is left.
 
 A review search costs about $0.002 per run plus $0.0004 per review read (measured on real runs). Every run's
-real cost is recorded as Apify reports it, and `miner estimate` turns your dry run's recorded costs into a monthly
+real cost is recorded as Apify reports it, and `leadvark estimate` turns your dry run's recorded costs into a monthly
 figure before you confirm anything.
 
 ## If it fails

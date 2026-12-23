@@ -8,10 +8,10 @@ import time
 import unittest
 from collections import Counter
 
-import miner
+import leadvark
 from helpers import SETTINGS, FakeScreener, HomeCase, fake_fetch, fixture, places_fixture
 
-from miner import (common, daily, db, estimate, geo, jev, known, leadnorm, output, places, run, screener,
+from leadvark import (common, daily, db, estimate, geo, jev, known, leadnorm, output, places, run, screener,
                    settings as settings_mod, sweep, website)
 
 
@@ -23,7 +23,7 @@ class FakeGoogle:
         self.full_square = full_square
 
     def __call__(self, key, box, category, settings, mask_name="atmosphere", max_pages=3):
-        from miner import costs
+        from leadvark import costs
         self.calls.append((sweep.sq_id(box), mask_name))
         costs.add_places(places.SKU_OF_MASK[mask_name], 1)
         if self.full_square and sweep.sq_id(box) == self.full_square:
@@ -144,7 +144,7 @@ class WholeRun(HomeCase):
         self.assertEqual(len(output.ExcelOutput(rec["preview_file"]).read_keys()), 2)
         self.assertEqual(set(rec["preview"][0]), set(leadnorm.COLUMNS))  # Claude reads every column from the record
         self.assertIn("Google searches this run: ", rec["report"])
-        self.assertEqual(rec["version"], miner.__version__)              # bug reports say which code ran
+        self.assertEqual(rec["version"], leadvark.__version__)              # bug reports say which code ran
         # The newest file in data\runs is the run record, never the --resume file.
         newest = sorted(f for f in os.listdir(common.data_dir("runs")) if f.endswith(".json"))[-1]
         self.assertTrue(newest.endswith("-dry.json"), newest)
@@ -224,7 +224,7 @@ class WholeRun(HomeCase):
     def test_every_category_gets_its_share(self):
         # One busy category (restaurants, thousands of reviews each) must not fill every run while the user's other
         # categories (cafes, takeaways) are never searched.
-        from miner import costs
+        from leadvark import costs
         raw = self.raw()
         raw["categories"] = [{"label": "Restaurant", "included_type": "restaurant", "query": "restaurant"},
                              {"label": "Cafe", "included_type": "cafe", "query": "cafe"}]
@@ -272,7 +272,7 @@ class WholeRun(HomeCase):
         base = places_fixture()[0]
 
         def search(key, box, category, settings, mask_name="atmosphere", max_pages=3):
-            from miner import costs
+            from leadvark import costs
             costs.add_places(places.SKU_OF_MASK[mask_name], 1)
             if category["query"] == "cafe":
                 return [], 1                                                  # no cafes anywhere
@@ -295,7 +295,7 @@ class WholeRun(HomeCase):
                          sweep.circle_viewport(s["area"]["areas"][0]["center"], 4))
 
     def test_budget_used_up_stops_before_searching(self):
-        from miner import costs
+        from leadvark import costs
         costs.add_places("atmosphere", 950)
         rec = run.run(count=5, raw_settings=self.raw())
         self.assertEqual(self.google.calls, [])
@@ -377,7 +377,7 @@ class WholeRun(HomeCase):
         # Firing 1: Google down, the run stops; firing 2 (resume): Google back, it must search, not reuse nothing.
         import contextlib
         import io
-        from miner import selftest
+        from leadvark import selftest
         self.patch(selftest, "run_checks", lambda need_settings=True: [])
         state = {"down": True, "calls": 0}
 
@@ -456,7 +456,7 @@ class WholeRun(HomeCase):
     def fire(self):
         import contextlib
         import io
-        from miner import selftest
+        from leadvark import selftest
         self.patch(selftest, "run_checks", lambda need_settings=True: [])
         with contextlib.redirect_stdout(io.StringIO()):
             daily.main()
@@ -583,7 +583,7 @@ class OneRunAtATime(HomeCase):
     def test_a_second_run_stops_at_once_and_spends_nothing(self):
         self.hold_lock_elsewhere()
         rec = run.run(count=5, raw_settings=self.raw())
-        self.assertIn("another miner run is going on", rec["stopped"])
+        self.assertIn("another Leadvark run is going on", rec["stopped"])
         self.assertEqual(self.google.calls, [])
 
     @unittest.skipUnless(os.name == "nt", "Windows byte-range locks are per handle; elsewhere per process")
@@ -888,7 +888,7 @@ class Daily(HomeCase):
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
         self.write_settings()
-        from miner import selftest
+        from leadvark import selftest
         self.patch(selftest, "run_checks", lambda need_settings=True: [])
         self.results = []
         self.patch(run, "run", lambda **k: self.results.pop(0))
@@ -949,7 +949,7 @@ class Daily(HomeCase):
         self.assertEqual(seen, [True])
 
     def test_prints_the_report_and_the_email(self):
-        # Onboarding's first real run is `miner daily` by hand, so the user sees the report and the email go out.
+        # Onboarding's first real run is `leadvark daily` by hand, so the user sees the report and the email go out.
         import contextlib
         import copy as copy_mod
         import io
@@ -1035,7 +1035,7 @@ class Estimate(HomeCase):
                 "discovery": {"requests_this_run": {"atmosphere": 3}, "squares_searched": 1, "squares_open_left": 4}}
 
     def test_job_search_is_weekly_not_per_lead(self):
-        from miner import apify
+        from leadvark import apify
         s = self.settings(leads__per_run=10, schedule={"days": ["MON", "TUE", "WED", "THU", "FRI"], "time": "09:00"},
                           signals__hiring={"on": True, "job_titles": ["porter", "chef", "kitchen assistant"]})
         e = estimate.estimate(self.record([{"actor": apify.REVIEWS_ACTOR, "usd": 0.02},
@@ -1068,7 +1068,7 @@ class Estimate(HomeCase):
 
     def test_unmeasured_job_search_uses_its_cap_and_says_so(self):
         # When the dry run's job search failed, its cost must not go missing from the estimate.
-        from miner import apify
+        from leadvark import apify
         s = self.settings(leads__per_run=10, schedule={"days": ["MON", "TUE", "WED", "THU", "FRI"], "time": "09:00"},
                           signals__hiring={"on": True, "job_titles": ["porter", "chef", "kitchen assistant"]})
         e = estimate.estimate(self.record([{"actor": apify.REVIEWS_ACTOR, "usd": 0.02}]), s)
@@ -1079,7 +1079,7 @@ class Estimate(HomeCase):
     def test_repeated_dry_run_does_not_hide_the_costs(self):
         # A dry run repeated after a settings change reuses the first one's places and reviews; the estimate must
         # not then say "about 0 Google searches a month".
-        from miner import apify
+        from leadvark import apify
         runs = common.data_dir("runs")
         os.makedirs(runs, exist_ok=True)
         fresh = dict(self.record([{"actor": apify.REVIEWS_ACTOR, "usd": 0.025}]), started_at="2026-12-16T19:15:14")

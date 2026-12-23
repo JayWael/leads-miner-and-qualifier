@@ -87,7 +87,7 @@ DEFAULTS = {
     "schedule": {"days": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], "time": "09:00"},
 }
 
-# The largest run the miner is built and tested for (tools/load_test.py runs it offline). Above it, one run would
+# The largest run Leadvark is built and tested for (tools/load_test.py runs it offline). Above it, one run would
 # outlast a working day; run it twice a day instead.
 MAX_PER_RUN = 10000
 

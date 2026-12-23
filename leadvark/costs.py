@@ -53,7 +53,7 @@ PRICE_TIERS = {
 }
 
 # The daily limit onboarding asks the user to set in Google Cloud (onboarding/google-places-key.md, step 6): a second
-# lock that holds even if the miner had a bug. A plan whose own per-run budget is above it would be refused by Google
+# lock that holds even if Leadvark had a bug. A plan whose own per-run budget is above it would be refused by Google
 # part way through each day, and the run would stop as if Google were down, so calculator.text() and estimate.text()
 # say when to raise it.
 GOOGLE_CLOUD_DAILY_LIMIT = 150
@@ -73,7 +73,7 @@ def _path():
 
 
 DAMAGED = ("data\\costs.json, this month's record of paid searches and checks, is damaged, and so is its copy "
-           "costs.json.bak. Without it the miner cannot keep you inside your budgets, so it spends nothing. Ask "
+           "costs.json.bak. Without it Leadvark cannot keep you inside your budgets, so it spends nothing. Ask "
            "Claude Code to rebuild the file from your Google Cloud and Apify billing pages.")
 
 

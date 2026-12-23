@@ -4,7 +4,7 @@
     python tools/audit.py --json out.json  # the same, plus the results as JSON
     python tools/audit.py --offline        # skip the one check that needs the internet (known-vulnerable packages)
 
-Run it with a Python that has the developer tools installed, kept apart from the miner's own .venv:
+Run it with a Python that has the developer tools installed, kept apart from Leadvark's own .venv:
 
     py -3.11 -m venv .venv-audit
     .venv-audit\\Scripts\\python.exe -m pip install -r requirements-dev.txt
@@ -34,7 +34,7 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CODE_DIRS = ["miner", "tools"]
+CODE_DIRS = ["leadvark", "tools"]
 
 # Files that belong to one user and must never be tracked (the same list as .gitignore and tools/scan_secrets.py).
 PRIVATE_NAMES = re.compile(r"(^|/)(settings\.json|sheet\.json|[^/]*-key\.txt|Code\.local\.gs|\.env)$|^data/")
@@ -91,7 +91,7 @@ def check_tests():
 
 def check_secret_scan():
     cmd = [sys.executable, os.path.join("tools", "scan_secrets.py"), "--all"]
-    deny = os.environ.get("LEADMINER_DENY_FILE")
+    deny = os.environ.get("LEADVARK_DENY_FILE")
     if deny:
         cmd += ["--deny", deny]
     code, out = run(cmd)
@@ -112,7 +112,7 @@ def check_private_files(files):
 
 
 def check_version():
-    with open(os.path.join(REPO, "miner", "__init__.py"), encoding="utf-8") as fh:
+    with open(os.path.join(REPO, "leadvark", "__init__.py"), encoding="utf-8") as fh:
         version = re.search(r'__version__ = "([^"]+)"', fh.read()).group(1)
     with open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8") as fh:
         top = re.search(r"^## (\S+)", fh.read(), re.M)
@@ -120,7 +120,7 @@ def check_version():
     if top == version:
         return result("Version matches the changelog", "PASS", "version %s is the newest CHANGELOG entry" % version)
     return result("Version matches the changelog", "FAIL",
-                  "miner/__init__.py says %s, the newest CHANGELOG entry is %s" % (version, top))
+                  "leadvark/__init__.py says %s, the newest CHANGELOG entry is %s" % (version, top))
 
 
 def workflow_problems(text):
@@ -218,7 +218,7 @@ def check_security_lint():
                for r in found if r["issue_severity"] in ("MEDIUM", "HIGH")]
     if serious:
         return result("Security lint (bandit)", "FAIL", "%d medium or high finding(s)" % len(serious), serious)
-    # Low findings are listed by kind. In December 2026 all of them were the deliberate ones: the miner starts
+    # Low findings are listed by kind. In December 2026 all of them were the deliberate ones: Leadvark starts
     # PowerShell, schtasks, git and Notepad by name, without a shell, with fixed arguments (B404, B603, B607).
     kinds = {}
     for r in found:
@@ -306,7 +306,7 @@ def check_coverage():
     low = [line for line in out.splitlines() if re.search(r"\s(\d+)%\s*$", line)
            and int(re.search(r"(\d+)%\s*$", line).group(1)) < 60 and not line.startswith("TOTAL")]
     return result("Test coverage", "PASS" if pct >= COVERAGE_MIN else "WARN",
-                  "%d%% of the miner's lines run in the offline tests (minimum %d%%)" % (pct, COVERAGE_MIN),
+                  "%d%% of Leadvark's lines run in the offline tests (minimum %d%%)" % (pct, COVERAGE_MIN),
                   ["under 60%: " + line.split()[0] for line in low])
 
 

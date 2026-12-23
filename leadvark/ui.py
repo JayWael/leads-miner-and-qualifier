@@ -1,4 +1,4 @@
-"""`python -m miner ui`: the miner's own page in the browser. "Open Leads Miner.cmd" starts it with a double-click.
+"""`python -m leadvark ui`: Leadvark's own page in the browser. "Open Leadvark.cmd" starts it with a double-click.
 
 WHAT IT IS
 ----------
@@ -8,7 +8,7 @@ conversation with Claude Code: this page shows where a new user stands and what 
 
 WHY IT IS BUILT THIS WAY
 ------------------------
-* **It adds no second way to do anything.** A run started here is the same `miner run` a person types, in a process of
+* **It adds no second way to do anything.** A run started here is the same `leadvark run` a person types, in a process of
   its own, so its checks, limits and caps are the same, and it goes on when the page is closed.
 * **Only this PC can reach it.** It listens on 127.0.0.1. Any website open in the same browser can still send requests
   there, so every request must name this address (a hostile name pointed at 127.0.0.1 does not) and carry the word
@@ -241,7 +241,7 @@ def _blocks(roots, by_category, shape, today):
 
 
 def ground():
-    """The user's areas on the miner's own search grid: what is searched and how much is left. A page of its own to
+    """The user's areas on Leadvark's own search grid: what is searched and how much is left. A page of its own to
     ask for, because it reads the database: the page asks when it opens, after a run, and while a run searches."""
     s, today = settings_mod.load(), common.today()
     with _GROUND:
@@ -269,7 +269,7 @@ def ground():
 
 def plans():
     """The volume calculator (calculator.py) for every step of the page's slider at once, so moving it asks nothing.
-    With the user's own settings and measured numbers when there are any, else typical ones, like `miner estimate`.
+    With the user's own settings and measured numbers when there are any, else typical ones, like `leadvark estimate`.
     `short` names the user's own limits that would stop that volume: the page says so, and only Claude Code, after the
     user's yes, raises one."""
     s = settings_mod.load() if settings_mod.exists() else None
@@ -352,7 +352,7 @@ class Job:
             exe = re.sub(r"pythonw\.exe$", "python.exe", sys.executable, flags=re.I)
             with open(self.log_path(), "w", encoding="utf-8") as log:
                 # pylint: disable-next=consider-using-with
-                self.proc = subprocess.Popen([exe, "-u", "-m", "miner"] + args, cwd=common.REPO, stdout=log,
+                self.proc = subprocess.Popen([exe, "-u", "-m", "leadvark"] + args, cwd=common.REPO, stdout=log,
                                              stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                              creationflags=common.NO_WINDOW)
             self.kind, self.count, self.started = kind, count, time.time()
@@ -425,7 +425,7 @@ READS = {"/api/state": state, "/api/ground": ground, "/api/plans": plans, "/api/
 # --- the server -------------------------------------------------------------------------------------------------
 
 def _this_folder():
-    """Tells two copies of the miner apart without naming a folder to whoever asks."""
+    """Tells two copies of Leadvark apart without naming a folder to whoever asks."""
     return hashlib.sha256(os.path.abspath(common.home()).lower().encode("utf-8")).hexdigest()[:16]
 
 
@@ -445,7 +445,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version, sys_version = "LeadsMiner", ""
+    server_version, sys_version = "Leadvark", ""
 
     def log_message(self, format, *args):            # pylint: disable=redefined-builtin
         """Nothing: under pythonw there is no console, and the default would fail writing to it."""
@@ -464,7 +464,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         if self.headers.get("Host") not in ("127.0.0.1:%d" % port, "localhost:%d" % port):
             return False
-        return not needs_token or hmac.compare_digest((self.headers.get("X-Miner") or "").encode("utf-8"),
+        return not needs_token or hmac.compare_digest((self.headers.get("X-Leadvark") or "").encode("utf-8"),
                                                       self.server.token.encode("utf-8"))
 
     def _answer(self, work):
@@ -478,14 +478,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):                                # pylint: disable=invalid-name
         path = urllib.parse.urlsplit(self.path).path
         if path == "/ping" and self._allowed(needs_token=False):
-            return self._send(200, {"app": "leads-miner", "folder": _this_folder()})
+            return self._send(200, {"app": "leadvark", "folder": _this_folder()})
         if path == "/" and self._allowed(needs_token=False):
             self.server.last_seen = time.monotonic()
             nonce = secrets.token_urlsafe(16)
             with open(os.path.join(os.path.dirname(__file__), "ui.html"), encoding="utf-8") as fh:
                 page = fh.read().replace("__NONCE__", nonce).replace("__TOKEN__", self.server.token)
             return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8",
-                              "default-src 'none'; connect-src 'self'; form-action 'none'; "
+                              "default-src 'none'; connect-src 'self'; img-src data:; form-action 'none'; "
                               "style-src 'nonce-%s'; script-src 'nonce-%s'" % (nonce, nonce))
         if path in READS and self._allowed():
             self.server.last_seen = time.monotonic()
@@ -534,7 +534,7 @@ def main(open_browser=True):
             FIRST_PORT, FIRST_PORT + PORTS - 1))
         return 1
     address = "http://127.0.0.1:%d/" % server.server_address[1]
-    print("Leads Miner is open at %s (only on this PC)." % address)
+    print("Leadvark is open at %s (only on this PC)." % address)
     if open_browser:
         webbrowser.open(address)
     server.timeout = 20

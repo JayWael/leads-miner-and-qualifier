@@ -2,14 +2,14 @@
 <!-- The page ui.py serves. One file, no library, nothing loaded from the internet.
 
      THE RULE: everything on this page tells the user something true, or it is not here. A dot moves only where
-     something moves, a number comes from the run's own records, and the map is the miner's own search grid. What
-     everybody knows is a picture (copy, back, next, on and off); what is particular to the miner is a word.
+     something moves, a number comes from the run's own records, and the map is Leadvark's own search grid. What
+     everybody knows is a picture (copy, back, next, on and off); what is particular to Leadvark is a word.
 
      THE LOOK is the style of the author's site, jaywael.com: warm paper, black ink, square corners, the system's own
      typefaces, and one dark orange. Orange is kept for what must catch the eye: the main button, the words a customer
-     used, and the place where a running miner is.
+     used, and the place where a run is.
 
-     WHILE A RUN IS ON, the page draws what the miner does as work in a mine (the SCENES below). The pictures stand for
+     WHILE A RUN IS ON, the page draws what Leadvark does as work in a mine (the SCENES below). The pictures stand for
      the work, they do not count it; the cart on the rail stands at the step the run is really on.
 
      All text from the web (names, review quotes) is set with textContent, never as HTML, so a business name cannot
@@ -22,7 +22,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Leads Miner</title>
+<title>Leadvark</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill='%23141413' d='M0 0H96V96H0z'/%3E%3Cpath fill='%23FFF' d='M20 0H42V54H58V76H20z'/%3E%3Cpath fill='%23B52F10' d='M58 54H78V76H58z'/%3E%3C/svg%3E">
 <style nonce="__NONCE__">
 :root {
   color-scheme: light;
@@ -83,7 +84,7 @@ h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 header { border-bottom: 1px solid var(--rule); }
 header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
-.brand .icon { color: var(--signal); font-size: 19px; }
+.logo { width: 24px; height: 24px; }
 .author { font-size: 14px; color: var(--ink-secondary); }
 .author a { padding-bottom: 2px; border-bottom: 1.5px solid var(--signal); color: var(--signal-text); font-weight: 700; text-decoration: none; }
 .author a:hover { background-color: var(--signal-wash); }
@@ -114,7 +115,7 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 .switch[aria-checked="true"]::before { transform: translateX(20px); background-color: #FFFFFF; }
 .switch:disabled { opacity: .5; cursor: default; }
 
-/* the ground: the area on the miner's own search grid */
+/* the ground: the area on Leadvark's own search grid */
 .ground .land { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: end; }
 .ground svg { width: auto; height: 210px; max-width: 200px; }
 .ground rect { stroke: var(--paper); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -234,7 +235,7 @@ footer { padding-block: 16px 36px; font-size: 13px; color: var(--ink-muted); }
 .words { max-width: 62ch; padding-block: 64px 48px; }
 .words p { margin-top: 14px; font-size: 17px; color: var(--ink-secondary); }
 
-/* the mine: what a running miner does */
+/* the mine: what Leadvark does during a run */
 .mine { margin-bottom: 48px; padding: 28px 32px 30px; background-color: var(--surface); border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--shadow-flat); }
 .face { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: center; }
 .now { font: 600 14px/1.4 var(--font-mono); color: var(--signal-text); }
@@ -361,7 +362,7 @@ const h = (tag, props, ...kids) => fill(document.createElement(tag), props, kids
 const v = (tag, props, ...kids) => fill(document.createElementNS("http://www.w3.org/2000/svg", tag), props, kids);
 const put = (el, ...kids) => { el.replaceChildren(); fill(el, {}, kids); };
 async function ask(path, body) {
-  const res = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Miner": TOKEN},
+  const res = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Leadvark": TOKEN},
                                  body: body ? JSON.stringify(body) : undefined});
   if (res.status === 403) throw new Error("closed");
   return res.json();
@@ -396,12 +397,15 @@ const ICONS = {
   again: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5",
   info: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01"};
 const icon = (name, look) => v("svg", {class: look ? "icon " + look : "icon", viewBox: "0 0 24 24", "aria-hidden": "true"}, v("path", {d: ICONS[name]}));
+// The logo: a tunnel dug down, then across, to one lead. The tunnel is an L. The same drawing: docs/images/logo.svg.
+const LOGO = () => v("svg", {class: "logo", viewBox: "0 0 96 96", "aria-hidden": "true"},
+  v("path", {fill: "currentColor", d: "M0 0H20V76H78V54H42V0H96V96H0z"}), v("path", {fill: "var(--signal)", d: "M58 54H78V76H58z"}));
 const out = (url, ...kids) => url ? h("a", {href: url, target: "_blank", rel: "noopener noreferrer", class: "link"}, kids) : null;
 const iconBtn = (id, name, tip, onclick) => h("button", {id, type: "button", class: "icon-btn press", "aria-label": tip, "data-tip": tip, onclick}, icon(name));
 
 // Every view: the bar with the author's name on top, then what the view gives.
 function show(...parts) {
-  page.replaceChildren(h("header", {}, h("div", {class: "wrap"}, h("span", {class: "brand"}, icon("pickaxe"), "Leads Miner"),
+  page.replaceChildren(h("header", {}, h("div", {class: "wrap"}, h("span", {class: "brand"}, LOGO(), "Leadvark"),
     h("span", {class: "author"}, "Created by ", h("a", {href: "https://www.jaywael.com", target: "_blank", rel: "noopener noreferrer"}, "Jay Wael")))), h("main", {class: "wrap"}, parts));
 }
 function copy(id, text, tip) {
@@ -672,13 +676,13 @@ function news(s) {
 function start(s) {                       // the page before onboarding is finished
   const begun = s.setup === "halfway" || s.keys.places || s.keys.ai, words = begun ? "continue onboarding" : "start onboarding";
   // The answers come before the keys but are saved after them (ONBOARDING.md, stages 1 to 7).
-  const steps = [["Installed", true, "The miner is on this PC."], ["Your answers", begun, "What you sell, to whom and where."],
-    ["Google key", s.keys.places, "Free. It lets the miner search the map."], ["AI key", s.keys.ai, "Free with Gemini. It screens the reviews."],
+  const steps = [["Installed", true, "Leadvark is on this PC."], ["Your answers", begun, "What you sell, to whom and where."],
+    ["Google key", s.keys.places, "Free. It lets Leadvark search the map."], ["AI key", s.keys.ai, "Free with Gemini. It screens the reviews."],
     ["Trial run", s.tried, "Ten real leads. Nothing is saved."]];
   const at = steps.findIndex(x => !x[1]);
   show(h("div", {class: "setup"},
       h("div", {}, h("h1", {}, begun ? "Your setup is not finished yet" : "One conversation, then leads every day"),
-        h("p", {class: "lede"}, "Claude Code sets the miner up with you, in 30 to 45 minutes, once. It asks its questions in plain words and helps you with every step."),
+        h("p", {class: "lede"}, "Claude Code sets Leadvark up with you, in 30 to 45 minutes, once. It asks its questions in plain words and helps you with every step."),
         h("div", {class: "do"}, h("h3", {}, "Open this folder in Claude Code"), field("copy", "folder", s.folder, "Copy")),
         h("div", {class: "do"}, h("h3", {}, "Then say"), field("copy2", "said", words, "Copy", "big"))),
       h("ol", {class: "path"}, steps.map(([name, done, text], i) => h("li", {class: done ? "is-done" : i === at ? "is-next" : "later", "aria-current": i === at ? "step" : null},
@@ -687,12 +691,12 @@ function start(s) {                       // the page before onboarding is finis
 }
 function plain(title, texts, extra) { show(h("div", {class: "words"}, h("h1", {}, title), texts.map(t => h("p", {}, t)), extra)); }
 function broken(s) {
-  plain("Your settings need a fix", ["No run starts until this is right. Open the miner's folder in Claude Code and say:"],
+  plain("Your settings need a fix", ["No run starts until this is right. Open Leadvark's folder in Claude Code and say:"],
     [field("copy", "said", "fix my settings", "Copy", "big"), s.problems.map(t => h("p", {}, t))]);
 }
 function closed() {
   clearTimeout(timer);
-  plain("This page was closed", ["Double-click \"Open Leads Miner\" in the miner's folder to open it again. Your leads and the daily run are not affected."]);
+  plain("This page was closed", ["Double-click \"Open Leadvark\" in Leadvark's folder to open it again. Your leads and the daily run are not affected."]);
 }
 
 // The steps grow with the number: 10, 15, 20, then 60, 70, then 250, 300, then 2,000, 3,000.
@@ -762,7 +766,7 @@ async function check() {
   draw(true);
 }
 async function loadDaily() { daily = await ask("/api/schedule"); }
-// A whole country takes the miner a moment to count, so the page asks less often when an answer took long.
+// A whole country takes Leadvark a moment to count, so the page asks less often when an answer took long.
 async function loadLand() { landAt = Date.now(); const got = await ask("/api/ground"); landTook = Date.now() - landAt; land = got.problem ? null : got; }
 async function loadSums() { const got = await ask("/api/plans"); sums = got.problem ? null : got; }
 

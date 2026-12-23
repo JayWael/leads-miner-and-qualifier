@@ -1,10 +1,10 @@
-"""`python -m miner selftest`: fast offline checks that the install is whole. No network, no keys used, no cost.
+"""`python -m leadvark selftest`: fast offline checks that the install is whole. No network, no keys used, no cost.
 
 WHY
 ---
-The daily run starts this first and does nothing if it fails (daily.py): a half-installed miner should stop with a
+The daily run starts this first and does nothing if it fails (daily.py): a half-installed Leadvark should stop with a
 clear line, not spend half a run and then crash. The checks are the ones that broke in real life: a missing
-package, the sheet script and the miner disagreeing about the columns, a settings file with a hole in it, and a
+package, the sheet script and Leadvark disagreeing about the columns, a settings file with a hole in it, and a
 key file that git would publish.
 """
 import importlib.util
@@ -36,7 +36,7 @@ def run_checks(need_settings=True):
             failed.append("the Python package %s is missing: run setup.ps1" % mod)
     try:
         if _gs_columns() != leadnorm.COLUMNS:
-            failed.append("apps-script/Code.gs and miner/leadnorm.py list different columns")
+            failed.append("apps-script/Code.gs and leadvark/leadnorm.py list different columns")
     except OSError:
         failed.append("apps-script/Code.gs is missing")
     if settings_mod.exists():

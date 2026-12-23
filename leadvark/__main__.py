@@ -1,4 +1,4 @@
-"""The one command line for everything: `python -m miner <command>`. `python -m miner --help` lists them.
+"""The one command line for everything: `python -m leadvark <command>`. `python -m leadvark --help` lists them.
 
 Every command a user or their Claude Code needs is here, so nothing is ever improvised: a hand-written web request
 or a one-off script is how the worst failures of tools like this start (see docs/DEVELOPER.md, design rule 1).
@@ -40,7 +40,7 @@ def _status():
     s = settings_mod.load()
     led = costs.load()
     from . import __version__
-    print("Leads Miner and Qualifier %s (CHANGELOG.md says what changed)" % __version__)
+    print("Leadvark %s (CHANGELOG.md says what changed)" % __version__)
     # Plain names, not Google's price-type names ("atmosphere", "enterprise", "pro"): the user reads this, and the
     # run report already uses the same words (run.py, report_text).
     names = (("atmosphere", "with reviews"), ("enterprise", "without reviews"),
@@ -72,8 +72,8 @@ def parser():
     """Every command and option. Its own function so tests/test_repo.py can check that each command the docs tell
     a user or Claude to run really exists."""
     from . import __version__
-    p = argparse.ArgumentParser(prog="python -m miner", description="Find and qualify local business leads.")
-    p.add_argument("--version", action="version", version="Leads Miner and Qualifier %s" % __version__)
+    p = argparse.ArgumentParser(prog="python -m leadvark", description="Find and qualify local business leads.")
+    p.add_argument("--version", action="version", version="Leadvark %s" % __version__)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="check every key, the output and the settings (spends nothing)")
     st = sub.add_parser("selftest", help="fast offline check of the install")
@@ -108,7 +108,7 @@ def parser():
     tk = sub.add_parser("try-check", help="try one AI check on businesses already found, and compare it with your answers")
     tk.add_argument("name", help="the check's name in settings.json, or: business")
     tk.add_argument("--count", type=int, default=30, help="how many businesses (default 30)")
-    tk.add_argument("--left-out", action="store_true", help="try it on businesses the miner left out")
+    tk.add_argument("--left-out", action="store_true", help="try it on businesses Leadvark left out")
     tk.add_argument("--fresh", action="store_true", help="take other businesses than last time")
     f = sub.add_parser("forget", help="let a held-back or skipped business be tried again")
     f.add_argument("place_id")

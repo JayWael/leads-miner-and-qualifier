@@ -1,11 +1,11 @@
-"""The database (miner/db.py): verdicts are not checked twice, and a new branch found mid-sweep turns a waiting
+"""The database (leadvark/db.py): verdicts are not checked twice, and a new branch found mid-sweep turns a waiting
 candidate into a chain."""
 import copy
 import os
 
 from helpers import REAL_SAVED, SETTINGS, HomeCase, TODAY, places_fixture
 
-from miner import common, db, filters, known, settings as settings_mod, sweep
+from leadvark import common, db, filters, known, settings as settings_mod, sweep
 
 
 def stored(rec):
@@ -16,7 +16,7 @@ class OlderDatabase(HomeCase):
     def test_a_database_from_before_the_shared_site_columns_is_filled_once(self):
         import json
         import sqlite3
-        from miner import website
+        from leadvark import website
         path = db.path()
         __import__("os").makedirs(__import__("os").path.dirname(path), exist_ok=True)
         old = sqlite3.connect(path)
@@ -101,10 +101,10 @@ class Database(HomeCase):
 
 
 class SavedForReal(HomeCase):
-    """The other tests skip the wait for the disk (helpers.py); the miner itself never may: a square that is paid for and a
+    """The other tests skip the wait for the disk (helpers.py); Leadvark itself never may: a square that is paid for and a
     lead that is written must survive a power cut."""
 
-    def test_the_miner_waits_until_a_save_is_on_the_disk(self):
+    def test_leadvark_waits_until_a_save_is_on_the_disk(self):
         self.assertEqual(REAL_SAVED, "FULL")
         self.patch(db, "SAVED", REAL_SAVED)
         self.assertEqual(db.connect().execute("PRAGMA synchronous").fetchone()[0], 2)          # 2 = FULL
@@ -116,7 +116,7 @@ class SavedForReal(HomeCase):
 
 class ChainFoundMidSweep(HomeCase):
     def test_a_new_branch_turns_a_waiting_candidate_into_a_chain(self):
-        from miner import places
+        from leadvark import places
         raw = copy.deepcopy(SETTINGS)
         raw["leads"]["chain_min_places"] = 2
         s = settings_mod.load(raw)

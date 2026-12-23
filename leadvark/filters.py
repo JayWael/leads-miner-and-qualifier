@@ -11,7 +11,7 @@ WHY THE ORDER AND THE STYLE
   is a chain. The website half is needed because Google often names each branch differently ("Example Fitness
   Lyon 3 Vendome", "... Lyon 2"), which the name rule cannot match, while every branch links to the chain's one
   website. A shared website counts only when the business name also carries the
-  website's own name: unrelated shops that all link to one booking or listing site the miner does not know
+  website's own name: unrelated shops that all link to one booking or listing site Leadvark does not know
   (a salon booking platform, say) must never look like a chain and be dropped unseen.
 * **Conservative by design.** A skip fires only on clear evidence. Anything merely suspicious is kept and gets a
   note in the Flags column, because a few wrong rows cost a salesperson seconds, while a rule that silently throws

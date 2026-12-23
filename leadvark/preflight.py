@@ -1,9 +1,9 @@
-"""`python -m miner check`: is everything the miner needs actually working? Spends nothing.
+"""`python -m leadvark check`: is everything Leadvark needs actually working? Spends nothing.
 
 WHY
 ---
 Each outside service can be quietly wrong: a missing key, a key for the wrong API, a sheet script deployed with the
-wrong access. Found halfway through a run, after money was spent, that looks like a bug in the miner. Found here it
+wrong access. Found halfway through a run, after money was spent, that looks like a bug in Leadvark. Found here it
 is one clear line. Every check gives one of three states:
 
     READY    checked and working
@@ -55,7 +55,7 @@ def checks():
         # Said here because a check is written once and then trusted: this list is read after every change of settings.
         new = [c["name"] for c in ai_checks.own_checks(s) if not os.path.exists(try_check.file_of(c["name"]))]
         add("AI checks", "READY", "on: %s%s" % (", ".join(ai_checks.switched_on(s)), "; not tried on real businesses yet: %s "
-            "(python -m miner try-check \"%s\", after a dry run)" % (", ".join(new), new[0]) if new else ""))
+            "(python -m leadvark try-check \"%s\", after a dry run)" % (", ".join(new), new[0]) if new else ""))
     gkey = common.read_key("gemini")
     if not gkey:
         if chosen != "jev":
@@ -88,14 +88,14 @@ def checks():
         if isinstance(out_obj, output_mod.SheetOutput):
             info = out_obj.ping()
             note = "%s; header %s" % (common.count(info.get("rows"), "row"), "matches" if info.get("header_ok")
-                                      else "does NOT match the miner's columns")
+                                      else "does NOT match Leadvark's columns")
             # Version 1 scripts sent no version. An old script still works, so this is UPDATE, not BROKEN, but it
             # refuses new rows once the sheet passes its first 1,000.
             have, want = str(info.get("version") or "1"), sheet_setup.script_version()
             state = "READY" if info.get("header_ok") else "BROKEN"
             if want and have != want and state == "READY":
                 state = "UPDATE"
-                note += ("; the script in your sheet is version %s, this miner's is %s: paste the new script and "
+                note += ("; the script in your sheet is version %s, Leadvark's is %s: paste the new script and "
                          "deploy a New version (onboarding/google-sheet.md, \"Updating the script\")" % (have, want))
             add("Google Sheet", state, note)
         else:

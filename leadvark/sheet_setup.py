@@ -1,7 +1,7 @@
-"""`python -m miner sheet-setup`: connect the user's Google Sheet without anyone seeing the secret token.
+"""`python -m leadvark sheet-setup`: connect the user's Google Sheet without anyone seeing the secret token.
 
-    python -m miner sheet-setup              # step 1: make a token and a ready-to-paste copy of the script
-    python -m miner sheet-setup --url URL    # step 2: save the web app's address and test it
+    python -m leadvark sheet-setup              # step 1: make a token and a ready-to-paste copy of the script
+    python -m leadvark sheet-setup --url URL    # step 2: save the web app's address and test it
 
 WHY THE TOKEN NEVER APPEARS IN CHAT
 -----------------------------------
@@ -70,7 +70,7 @@ def save_url(url):
         return 1
     cfg = _config()
     if not cfg.get("token"):
-        print("Run `python -m miner sheet-setup` first (it makes the token).")
+        print("Run `python -m leadvark sheet-setup` first (it makes the token).")
         return 1
     cfg["url"] = url
     common.save_json(output_mod.sheet_config_path(), cfg)
@@ -80,7 +80,7 @@ def save_url(url):
         print("Saved, but the test failed: %s" % exc)
         return 1
     if not info.get("header_ok"):
-        print("Connected, but row 1 of the Leads tab is not the miner's header. Use the template, or clear the tab "
+        print("Connected, but row 1 of the Leads tab is not Leadvark's header. Use the template, or clear the tab "
               "(the script writes the header into an empty tab).")
         return 1
     print("Connected: the sheet answered, its header matches, and it has %s." % common.count(info.get("rows") or 0,

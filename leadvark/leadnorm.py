@@ -205,7 +205,7 @@ def strip_tracking(url):
 def normalise_url(url):
     """Give a scheme to a bare 'example.com' (Google listings carry some websites without one), and return ''
     for anything that is not a web address. WHY: Python's URL opener also opens file:// addresses, which read files
-    on the user's PC (a key file, say); a business's listed website must never point the miner at the user's disk.
+    on the user's PC (a key file, say); a business's listed website must never point Leadvark at the user's disk.
     (A finding of the security linter Bandit.)"""
     s = str(url or "").strip()
     if not s:

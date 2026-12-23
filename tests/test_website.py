@@ -3,7 +3,7 @@ import unittest
 
 from helpers import HomeCase, fake_fetch, fixture
 
-from miner import leadnorm, website
+from leadvark import leadnorm, website
 
 BISTRO = {"name": "Harbour Lane Bistro", "phone_intl": "+441614960101", "phone": "0161 496 0101",
           "city": "Manchester", "website": "https://harbourlane.example/"}
@@ -34,7 +34,7 @@ class Website(unittest.TestCase):
 
     def test_a_refused_site_says_so_and_keeps_its_website(self):
         out = website.read_site(COPPER, fetch=lambda url: (None, "HTTP 403"), check_mx=False)
-        self.assertEqual(out["dropped"], "the website refused the miner's request (HTTP 403), so it was not read")
+        self.assertEqual(out["dropped"], "the website refused Leadvark's request (HTTP 403), so it was not read")
         self.assertEqual(out["website"], "https://copperpot.example/")
         self.assertEqual(out["pages"], 0)
 
@@ -186,7 +186,7 @@ class Website(unittest.TestCase):
         page = "Example Roofing - roof repair in Scarborough. Call 1-877-555-0102 or 416-555-0103."
         self.assertFalse(website.ownership(page, rec))
         self.assertTrue(website.ownership(page, rec, area_towns=["Scarborough"]))
-        from miner import geo
+        from leadvark import geo
         self.assertEqual([geo.town_of(n) for n in ("Scarborough, Toronto, ON", "Brisbane City QLD 4000",
                                                    "London SW1A", "Al Olaya, Riyadh", "QLD 4000")],
                          ["Scarborough", "Brisbane City", "London", "Al Olaya", "QLD 4000"])
@@ -208,7 +208,7 @@ class Website(unittest.TestCase):
 
     def test_the_reason_a_site_was_not_read_matches_the_error(self):
         # Not "refused (HTTP 522)" for a site whose server is down.
-        self.assertIn("refused the miner's request (HTTP 403)", website._refusal_text("HTTP 403"))
+        self.assertIn("refused Leadvark's request (HTTP 403)", website._refusal_text("HTTP 403"))
         self.assertIn("shows no page (HTTP 404)", website._refusal_text("HTTP 404"))
         self.assertIn("server failed (HTTP 522): the site may be down", website._refusal_text("HTTP 522"))
         self.assertIn("answered with an error (HTTP 418)", website._refusal_text("HTTP 418"))
@@ -322,7 +322,7 @@ class SharedSites(unittest.TestCase):
 
 class SharedSitesFromStore(HomeCase):
     def test_the_database_gives_the_same_answer_as_the_records_in_memory(self):
-        from miner import db, filters
+        from leadvark import db, filters
         others = [("Izakaya Other %d" % i, "https://other%d.example/" % i) for i in range(10)]
         portal = [("Izakaya %s" % n, "https://www.portal.example/%s/" % n) for n in ("tora", "mori", "hana")]
         shops = [(n, "https://%s.shops.example/" % n.split()[-1].lower()) for n in ("Bar Kumo", "Tei Sora", "Yakitori Ume")]
@@ -342,7 +342,7 @@ class Fetch(unittest.TestCase):
     """website._fetch against a fake http_text: which addresses it tries, in which order."""
 
     def run_fetch(self, url, answers):
-        from miner import common
+        from leadvark import common
         tried = []
 
         def http_text(u, **k):
@@ -359,7 +359,7 @@ class Fetch(unittest.TestCase):
 
     def test_a_refusal_over_https_is_not_retried_over_plain_http(self):
         # An http retry after a refusal can reach the internet provider's notice page instead of the business.
-        from miner import common
+        from leadvark import common
         result, tried = self.run_fetch("https://copperpot.example/", {
             "https://copperpot.example/": common.HttpError(403, ""),
             "http://copperpot.example/": ("http://isp-notice.example/", 200, "<p>Your bundle</p>")})
@@ -373,7 +373,7 @@ class Fetch(unittest.TestCase):
         self.assertEqual(len(tried), 2)
 
     def test_a_listed_http_address_is_still_tried_after_https_refuses(self):
-        from miner import common
+        from leadvark import common
         result, tried = self.run_fetch("http://copperpot.example/", {
             "https://copperpot.example/": common.HttpError(404, ""),
             "http://copperpot.example/": ("http://copperpot.example/", 200, "<p>Copper Pot Kitchen</p>")})
@@ -381,7 +381,7 @@ class Fetch(unittest.TestCase):
 
     def test_a_provider_page_in_place_of_a_listed_http_site_is_not_trusted(self):
         # https refused (403), and the listed http address ends on the internet provider's notice page.
-        from miner import common
+        from leadvark import common
         notice = ("http://notice.isp.example/redirect.html", 200, "<title>Redirection Page</title>")
         result, tried = self.run_fetch("http://www.dogsaloon.example/", {
             "https://www.dogsaloon.example/": common.HttpError(403, ""), "http://www.dogsaloon.example/": notice})
@@ -400,7 +400,7 @@ class Fetch(unittest.TestCase):
 
     def test_an_address_that_does_not_exist_is_said_so_and_tried_once(self):
         # An expired domain is worth naming; "website did not answer" would hide it.
-        from miner import common
+        from leadvark import common
         gone = common.HttpError(0, "URLError: getaddrinfo failed")
         gone.address_not_found = True
         # Windows gives this error also when the PC is offline or its DNS is stuck: the address book is asked too.
@@ -418,7 +418,7 @@ class Fetch(unittest.TestCase):
 
     def test_only_what_the_site_itself_said_is_believed_at_once(self):
         # A router, a provider's notice page or an office proxy can answer in the site's place, but not over https.
-        from miner import common
+        from leadvark import common
         private = common.HttpError(0, "private")
         private.private = True
         gone, busy, page = common.HttpError(0, "timed out"), common.HttpError(500, ""), "<p>A page of nobody</p>"
@@ -456,7 +456,7 @@ class Fetch(unittest.TestCase):
         import socket
         import urllib.error
         import urllib.request
-        from miner import common
+        from leadvark import common
         for raised, missing in ((urllib.error.URLError(socket.gaierror(11001, "getaddrinfo failed")), True),
                                 (urllib.error.URLError(socket.timeout("timed out")), False),
                                 (socket.timeout("timed out"), False)):
@@ -477,7 +477,7 @@ if __name__ == "__main__":
 
 
 class HostilePages(unittest.TestCase):
-    """Pages written to slow the miner down or mislead it: each must cost little and say nothing false."""
+    """Pages written to slow Leadvark down or mislead it: each must cost little and say nothing false."""
 
     def test_unclosed_tags_take_linear_time(self):
         # A pattern like <style\b.*?</style> restarted at every unclosed "<style": minutes for one page.
@@ -526,11 +526,11 @@ class HostilePages(unittest.TestCase):
         self.assertTrue(website.robots_allow("", page))                              # no robots.txt
         self.assertFalse(website.robots_allow("User-agent: *\nDisallow: /", page))
         self.assertTrue(website.robots_allow("User-agent: *\nDisallow: /cart", page))
-        self.assertFalse(website.robots_allow("User-agent: LeadsMinerAndQualifier\nDisallow: /", page))
+        self.assertFalse(website.robots_allow("User-agent: Leadvark\nDisallow: /", page))
         self.assertTrue(website.robots_allow("User-agent: Googlebot\nDisallow: /", page))
 
     def test_robots_answers_follow_the_standard(self):
-        from miner import common
+        from leadvark import common
         answers = {"https://a.example/robots.txt": common.HttpError(404, "", ""),
                    "https://b.example/robots.txt": common.HttpError(503, "", ""),
                    "https://c.example/robots.txt": ("https://c.example/robots.txt", 200, "User-agent: *\nDisallow: /")}
@@ -568,7 +568,7 @@ class HostilePages(unittest.TestCase):
 
     def test_a_page_that_drips_in_slowly_counts_as_not_answering(self):
         import time
-        from miner import common
+        from leadvark import common
 
         class Drip:
             status = 200
@@ -619,7 +619,7 @@ class StuckSites(unittest.TestCase):
         Loopback is private, so public_only is switched off for the test."""
         import socket
         import threading
-        from miner import common
+        from leadvark import common
         srv = socket.socket()
         srv.bind(("127.0.0.1", 0))
         srv.listen(5)
@@ -645,7 +645,7 @@ class StuckSites(unittest.TestCase):
         # The everyday case: the server sends the page and closes. Python closes its side as soon as the last byte
         # is in, so the reader must not touch the socket after that (on Windows that raised "not a socket", and
         # every such site came out as "did not answer").
-        from miner import common
+        from leadvark import common
         page = b"<html><body><p>Harbour Lane Bistro</p>" + b"<p>menu</p>" * 9000 + b"</body></html>"
         url = self.serve_pages([
             b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\n\r\n%s"
@@ -661,7 +661,7 @@ class StuckSites(unittest.TestCase):
         import socket
         import threading
         import time
-        from miner import common
+        from leadvark import common
         srv = socket.socket()
         srv.bind(("127.0.0.1", 0))
         srv.listen(1)
@@ -694,7 +694,7 @@ class StuckSites(unittest.TestCase):
     def test_a_site_that_never_finishes_is_left_behind(self):
         import threading
         import time
-        from miner import common
+        from leadvark import common
         never = threading.Event()
 
         def fn(x):
@@ -717,7 +717,7 @@ class StuckSites(unittest.TestCase):
         self.assertEqual(found, ["bookings@harbourlane.co.uk"])
 
     def test_an_error_inside_the_reader_is_raised_like_map(self):
-        from miner import common
+        from leadvark import common
 
         def fn(x):
             if x == 2:

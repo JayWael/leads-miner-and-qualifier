@@ -2,14 +2,14 @@
 
 # Keys: one key per one-line text file. Never printed, never committed.
 *-key.txt
-# The sheet's web-app address and its secret token (written by `python -m miner sheet-setup`).
+# The sheet's web-app address and its secret token (written by `python -m leadvark sheet-setup`).
 sheet.json
 # A copy of the Apps Script with the user's token filled in, made for pasting into Google's editor.
 apps-script/Code.local.gs
 # The user's own answers from onboarding. settings.example.json is the shipped example.
 settings.json
 
-# The miner's memory: map squares searched, places seen, the ledger, run records, costs, the CSV output.
+# Leadvark's memory: map squares searched, places seen, the ledger, run records, costs, the CSV output.
 /data/
 
 # Rebuilt on each PC.
@@ -21,6 +21,6 @@ __pycache__/
 # Test coverage data (the coverage tool's default name).
 .coverage
 
-# Half-written files, and files the miner found damaged and set aside (a sheet.json holds its token even then).
+# Half-written files, and files Leadvark found damaged and set aside (a sheet.json holds its token even then).
 *.tmp
 *.damaged

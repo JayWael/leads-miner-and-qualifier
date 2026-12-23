@@ -1,4 +1,4 @@
-"""`python -m miner schedule`: set up (or remove) the Windows task that starts the daily run.
+"""`python -m leadvark schedule`: set up (or remove) the Windows task that starts the daily run.
 
 WHY THESE TASK SETTINGS
 -----------------------
@@ -17,7 +17,11 @@ import subprocess
 
 from . import common, settings as settings_mod
 
-TASK = "Leads Miner and Qualifier - daily run"
+TASK = "Leadvark - daily run"
+# The task's name before version 0.6, when the tool and its command were called something else. That task starts a command
+# that is gone, so switching the daily run on or off also takes it away.
+OLD_TASK = "Leads Miner and Qualifier - daily run"
+_DROP_OLD = "Get-ScheduledTask -TaskName '%s' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false; " % OLD_TASK
 DAY_NAMES = {"MON": "Monday", "TUE": "Tuesday", "WED": "Wednesday", "THU": "Thursday", "FRI": "Friday",
              "SAT": "Saturday", "SUN": "Sunday"}
 
@@ -49,14 +53,14 @@ def install():
     days = ",".join(DAY_NAMES[d.upper()[:3]] for d in s["schedule"]["days"])
     at = s["schedule"]["time"]
     script = (
-        "$a = New-ScheduledTaskAction -Execute %s -Argument '-m miner daily' -WorkingDirectory %s; "
+        "$a = New-ScheduledTaskAction -Execute %s -Argument '-m leadvark daily' -WorkingDirectory %s; "
         "$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek %s -At %s; "
         "$t.Repetition = (New-ScheduledTaskTrigger -Once -At %s -RepetitionInterval (New-TimeSpan -Minutes 30) "
         "-RepetitionDuration (New-TimeSpan -Hours 6)).Repetition; "
         "$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries "
         "-ExecutionTimeLimit (New-TimeSpan -Hours 12) -MultipleInstances IgnoreNew; "
-        "Register-ScheduledTask -TaskName %s -Action $a -Trigger $t -Settings $s -Force | Out-Null; 'ok'"
-        % (_q(exe), _q(common.REPO), days, _q(at), _q(at), _q(TASK)))
+        "Register-ScheduledTask -TaskName %s -Action $a -Trigger $t -Settings $s -Force | Out-Null; %s'ok'"
+        % (_q(exe), _q(common.REPO), days, _q(at), _q(at), _q(TASK), _DROP_OLD))
     res = _ps(script)
     if res.returncode != 0 or "ok" not in res.stdout:
         print("Could not create the task: %s" % (res.stderr.strip()[:400] or res.stdout.strip()[:400]))
@@ -66,7 +70,7 @@ def install():
 
 
 def remove():
-    res = _ps("Unregister-ScheduledTask -TaskName %s -Confirm:$false; 'ok'" % _q(TASK))
+    res = _ps("%sUnregister-ScheduledTask -TaskName %s -Confirm:$false; 'ok'" % (_DROP_OLD, _q(TASK)))
     if res.returncode:
         print("The task was not removed: %s" % (res.stderr or "").strip())
         return 1

@@ -1,6 +1,6 @@
 # Test fixtures
 
-Small made-up pages and API answers. Each keeps the *structure* of a real failure a lead miner meets, with every
+Small made-up pages and API answers. Each keeps the *structure* of a real failure Leadvark meets, with every
 name, number and address invented. UK numbers use Ofcom's drama range (0161 496 0xxx), which is never
 given to a real line. Domains end in `.example`, which can never be registered.
 

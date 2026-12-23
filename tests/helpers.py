@@ -1,6 +1,6 @@
 """Shared test helpers: a throw-away home folder, a made-up user's settings, and fakes for every outside service.
 
-Every test runs with LEADMINER_HOME pointing at a new temporary folder, so no test can read a real key or touch a
+Every test runs with LEADVARK_HOME pointing at a new temporary folder, so no test can read a real key or touch a
 real user's data, and no test makes a network call: the fakes below stand in for Google, Gemini, Jev, Apify and
 the websites. The made-up user is a pest-control company in Manchester looking for restaurants whose reviews mention
 pests.
@@ -24,7 +24,7 @@ FIXTURES = os.path.join(REPO, "tests", "fixtures")
 
 # WHY A GUARD AND NOT ONLY FAKES: a fake that misses one code path (a robots.txt check, say) would let a test reach
 # the internet, unseen. Every name lookup and every connection but the PC's own is refused, so a missed path fails
-# like an unknown name or a dead network (which the miner already handles) instead of leaving the PC. And because
+# like an unknown name or a dead network (which Leadvark already handles) instead of leaving the PC. And because
 # such a failure could let a test pass for the wrong reason, each attempt is listed in BLOCKED with where it came
 # from, and tests/run_all.py fails the whole run when the list is not empty.
 _REAL_GETADDRINFO = socket.getaddrinfo
@@ -43,7 +43,7 @@ def _block(what):
     out: they are the same for every attempt and say nothing about which test is missing a fake."""
     import traceback
     ours = ["%s:%d %s" % (os.path.basename(f.filename), f.lineno, f.name) for f in traceback.extract_stack()[:-2]
-            if os.path.abspath(f.filename).startswith((os.path.join(REPO, "miner"), os.path.join(REPO, "tests")))]
+            if os.path.abspath(f.filename).startswith((os.path.join(REPO, "leadvark"), os.path.join(REPO, "tests")))]
     BLOCKED.append("%s | thread %s | %s" % (what, threading.current_thread().name, " <- ".join(reversed(ours))))
 
 
@@ -117,7 +117,7 @@ def places_fixture():
 
 def _quiet():
     """The run's progress lines would print thousands of times here (tests/test_ui.py tests them)."""
-    from miner import common
+    from leadvark import common
     common.say = lambda msg: None
 
 
@@ -125,10 +125,10 @@ _quiet()
 
 
 def _no_waiting_for_the_disk():
-    """The miner forces every save onto the disk, so that it survives a power cut. No test cuts the power, and with eight
+    """Leadvark forces every save onto the disk, so that it survives a power cut. No test cuts the power, and with eight
     parts side by side that waiting was a third of the time here and more on GitHub's slow disks, where the tests ran
-    past their time limit. `REAL_SAVED` is what the miner itself uses (test_db.py checks it)."""
-    from miner import db
+    past their time limit. `REAL_SAVED` is what Leadvark itself uses (test_db.py checks it)."""
+    from leadvark import db
     os.fsync = lambda fd: None
     real, db.SAVED = db.SAVED, "OFF"
     return real
@@ -141,11 +141,11 @@ class HomeCase(unittest.TestCase):
     """A test case with its own empty home folder (keys, settings, data)."""
 
     def setUp(self):
-        self.home = tempfile.mkdtemp(prefix="leadminer-test-")
-        self._old_home = os.environ.get("LEADMINER_HOME")
-        os.environ["LEADMINER_HOME"] = self.home
+        self.home = tempfile.mkdtemp(prefix="leadvark-test-")
+        self._old_home = os.environ.get("LEADVARK_HOME")
+        os.environ["LEADVARK_HOME"] = self.home
         self._patches = []
-        from miner import website
+        from leadvark import website
         website.LEARNED_SHARED.clear()          # learned per run from the store; never carried between tests
 
     def tearDown(self):
@@ -155,34 +155,34 @@ class HomeCase(unittest.TestCase):
         for t in threading.enumerate():
             if t.name.endswith("(worker)"):
                 t.join(max(0, end - time.monotonic()))
-        from miner import db
+        from leadvark import db
         db.close_all()                          # Windows cannot delete an open database file
         for obj, name, old in reversed(self._patches):
             setattr(obj, name, old)
         if self._old_home is None:
-            os.environ.pop("LEADMINER_HOME", None)
+            os.environ.pop("LEADVARK_HOME", None)
         else:
-            os.environ["LEADMINER_HOME"] = self._old_home
+            os.environ["LEADVARK_HOME"] = self._old_home
         shutil.rmtree(self.home, ignore_errors=True)
 
     def reset_home(self):
         """A new, empty home folder for the next case (keys, data and the spending record start from nothing)."""
-        from miner import db, website
+        from leadvark import db, website
         db.close_all()
         website.LEARNED_SHARED.clear()
         old = self.home
-        self.home = tempfile.mkdtemp(prefix="leadminer-test-")
-        os.environ["LEADMINER_HOME"] = self.home
+        self.home = tempfile.mkdtemp(prefix="leadvark-test-")
+        os.environ["LEADVARK_HOME"] = self.home
         shutil.rmtree(old, ignore_errors=True)
 
     def patch(self, obj, name, value):
-        if name == "http_json" and getattr(obj, "__name__", "") == "miner.common":
+        if name == "http_json" and getattr(obj, "__name__", "") == "leadvark.common":
             value = _like_http_json(value)
         self._patches.append((obj, name, getattr(obj, name)))
         setattr(obj, name, value)
 
     def settings(self, **changes):
-        from miner import settings as settings_mod
+        from leadvark import settings as settings_mod
         raw = copy.deepcopy(SETTINGS)
         for dotted, value in changes.items():
             node = raw
@@ -193,7 +193,7 @@ class HomeCase(unittest.TestCase):
         return settings_mod.load(raw)
 
     def write_key(self, name, value="test-key-not-real"):
-        from miner import common
+        from leadvark import common
         with open(os.path.join(self.home, common.KEY_FILES[name]), "w") as fh:
             fh.write(value)
 
@@ -217,7 +217,7 @@ class FakeScreener:
         return "Gemini, free tier"
 
     def screen(self, reviews, problem, levels, on_batch=None):
-        from miner import screener
+        from leadvark import screener
         self.calls += 1
         if self.fail:
             raise screener.ScreenerUnavailable("no Gemini key (gemini-key.txt)")
@@ -232,7 +232,7 @@ class FakeScreener:
 
 
 class FakeApify:
-    """Stands in for miner.apify.Apify. `results` maps actor -> items; `refuse` = actors that raise."""
+    """Stands in for leadvark.apify.Apify. `results` maps actor -> items; `refuse` = actors that raise."""
 
     def __init__(self, results=None, refuse=()):
         self.results = results or {}
@@ -243,7 +243,7 @@ class FakeApify:
         return True, ""
 
     def run(self, actor, actor_input, max_charge_usd):
-        from miner import apify
+        from leadvark import apify
         if actor in self.refuse:
             raise apify.ApifyError("%s ended FAILED" % actor)
         self.runs.append({"actor": actor, "input": actor_input, "usd": 0.01})

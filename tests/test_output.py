@@ -5,7 +5,7 @@ import unittest
 
 from helpers import HomeCase
 
-from miner import common, leadnorm, output, validate
+from leadvark import common, leadnorm, output, validate
 
 
 def row(name, pid, phone, **extra):

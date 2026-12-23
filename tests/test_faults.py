@@ -21,7 +21,7 @@ kind of output, the ads and hiring checks), on a day cut short twice, and with o
 WHY SCENES: a rule held in the default scene and was missing right beside it in the others.
 
 ONLY THE NETWORK IS FAKE. The fake stands where urllib meets the internet (urllib.request.urlopen for the services,
-common._open for the websites), so the miner's own request, retry, parsing and error code runs unchanged; the
+common._open for the websites), so Leadvark's own request, retry, parsing and error code runs unchanged; the
 existing whole-run tests (test_run.py) replace whole modules instead, which is why they could not catch these.
 """
 import contextlib
@@ -47,7 +47,7 @@ import openpyxl
 
 from helpers import HomeCase, SETTINGS, TODAY, places_fixture
 
-from miner import (apify, common, costs, db, jev, leadnorm, onboard, output, places, run, screener, signals, sweep,
+from leadvark import (apify, common, costs, db, jev, leadnorm, onboard, output, places, run, screener, signals, sweep,
                    website)
 
 # Ways a call can fail. "cut" = the answer stops halfway (Wi-Fi dropped); "busy_cut" = an error answer that is
@@ -524,7 +524,7 @@ class Faults(HomeCase):
         self.assertLessEqual(costs.apify_spent(), raw["budgets"]["apify_monthly_usd"] + 1e-9, where)
         self.assertLessEqual(costs.places_used("atmosphere"), raw["budgets"]["places_monthly"]["atmosphere"], where)
         self.assertLessEqual(costs.gemini_calls_today(), raw["budgets"]["gemini_daily_calls"], where)
-        # Promise 4: "0" only when the AI really answered every matching review (the miner rightly reuses an answer
+        # Promise 4: "0" only when the AI really answered every matching review (Leadvark rightly reuses an answer
         # for a review worded exactly like one already screened, so this goes by the review's text).
         rows = self.rows()
         sent = self.keyword_reviews()

@@ -1,4 +1,4 @@
-"""Google Places API (New), Text Search: the only way this miner finds businesses.
+"""Google Places API (New), Text Search: the only way Leadvark finds businesses.
 
 WHY GOOGLE'S OFFICIAL API, NOT A SCRAPER
 ----------------------------------------

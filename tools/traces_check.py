@@ -1,4 +1,4 @@
-"""Look for traces of the maintainer's own use of the miner anywhere a visitor can read: `python tools/traces_check.py`.
+"""Look for traces of the maintainer's own use of Leadvark anywhere a visitor can read: `python tools/traces_check.py`.
 
 WHY
 ---
@@ -13,7 +13,7 @@ WHAT IT READS
 
 WHAT IT LOOKS FOR
 -----------------
-1. **Private words** from a file kept OUTSIDE the repository (`--words FILE`, or the LEADMINER_DENY_FILE
+1. **Private words** from a file kept OUTSIDE the repository (`--words FILE`, or the LEADVARK_DENY_FILE
    environment variable): one word or phrase per line, matched as whole words, any case. A line
    `allow: <path> <word>` lets one word stand in one file (the LICENSE holder's name, for example). These are
    failures.
@@ -107,7 +107,7 @@ def check_text(where, name, text, words, allow, fails, warns):
     if os.path.basename(rel) in NO_DATE_CHECK:
         return
     for n, line in comment_lines(rel, text):
-        # A Markdown quote ("> ...") is a sample of the miner's output, whose review cells carry dates.
+        # A Markdown quote ("> ...") is a sample of Leadvark's output, whose review cells carry dates.
         if DATE.search(line) and not CITED_DATE.search(line) and not line.lstrip().startswith(">"):
             warns.append("%s:%d: a date in a comment: %s" % (where, n, line.strip()[:110]))
         elif LIVE_TEST.search(line):
@@ -122,7 +122,7 @@ def published_files():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--words", default=os.environ.get("LEADMINER_DENY_FILE", ""),
+    ap.add_argument("--words", default=os.environ.get("LEADVARK_DENY_FILE", ""),
                     help="the private word file, kept outside the repository")
     ap.add_argument("--history", action="store_true", help="also every commit, message and author")
     ap.add_argument("--no-warnings", action="store_true", help="list failures only")

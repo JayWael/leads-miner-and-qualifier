@@ -1,5 +1,5 @@
-# Only for people changing the code or auditing it: `python tools/audit.py` uses these. The miner itself needs only
-# requirements.txt. Install them in a separate venv (.venv-audit, git-ignored) so the miner's own .venv stays small.
+# Only for people changing the code or auditing it: `python tools/audit.py` uses these. Leadvark itself needs only
+# requirements.txt. Install them in a separate venv (.venv-audit, git-ignored) so Leadvark's own .venv stays small.
 -r requirements.txt
 pylint>=4.1      # code quality score (tools/audit.py prints it with the repo's style flags)
 ruff>=0.17       # undefined names, unused imports, syntax errors
@@ -7,4 +7,4 @@ bandit>=1.9      # security lint
 pip-audit>=2.10  # known vulnerabilities in requirements.txt (asks the public vulnerability database)
 vulture>=2.16    # unused code
 radon>=6.0       # very complex functions
-coverage>=7.16   # how much of the miner the offline tests run
+coverage>=7.16   # how much of Leadvark the offline tests run

@@ -1,6 +1,6 @@
 ---
 name: Something went wrong
-about: The miner stopped, or did something it should not
+about: Leadvark stopped, or did something it should not
 ---
 
 **Never paste a key, `sheet.json`, or your lead list here: issues are public.** For a security problem, see
@@ -12,9 +12,9 @@ SECURITY.md instead.
 **What did you expect?**
 
 
-**Version** (`.venv\Scripts\python.exe -m miner --version`):
+**Version** (`.venv\Scripts\python.exe -m leadvark --version`):
 
-**What `miner check` says** (it never prints a key; file paths can hold your Windows name, so take that out if you like):
+**What `leadvark check` says** (it never prints a key; file paths can hold your Windows name, so take that out if you like):
 
 ```
 

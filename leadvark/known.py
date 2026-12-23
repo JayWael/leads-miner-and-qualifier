@@ -1,4 +1,4 @@
-"""Which businesses have we already handled? The gate that stops the miner paying twice for the same business.
+"""Which businesses have we already handled? The gate that stops Leadvark paying twice for the same business.
 
 WHY IT RUNS FIRST
 -----------------

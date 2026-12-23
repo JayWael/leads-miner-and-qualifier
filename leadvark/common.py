@@ -7,7 +7,7 @@ Every other module needs the same four things, and copies drift. Two rules matte
 * **Keys are read here and nowhere else**, from one-line text files git ignores (`google-places-key.txt`,
   `gemini-key.txt`, `apify-key.txt`, `openrouter-key.txt`). A key is never printed, logged or put in an error message: errors from
   the services are passed through `redact()` first, because some APIs echo the key back.
-* **JSON is written atomically** (write a temporary file, then rename). The miner is often stopped mid-run (a PC
+* **JSON is written atomically** (write a temporary file, then rename). Leadvark is often stopped mid-run (a PC
   going to sleep, a power cut, the user closing the window). A half-written file of map squares or places would
   make the next run pay again for work already done.
 """
@@ -35,18 +35,18 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # passes NO_WINDOW; the test NoConsoleWindows (tests/test_repo.py) fails if one does not.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-# The miner says what it is, in the standard form for a program that is not a browser, and never pretends to be
+# Leadvark says what it is, in the standard form for a program that is not a browser, and never pretends to be
 # one. A site that does not want programs to read it says so in its robots.txt, which website.py obeys.
-USER_AGENT = "Mozilla/5.0 (compatible; LeadsMinerAndQualifier/%s)" % __version__
-ROBOTS_NAME = "LeadsMinerAndQualifier"      # the name a site's robots.txt rules are matched against
+USER_AGENT = "Mozilla/5.0 (compatible; Leadvark/%s)" % __version__
+ROBOTS_NAME = "Leadvark"      # the name a site's robots.txt rules are matched against
 
 
 def home():
     """The folder that holds the user's settings, keys and data.
 
-    It is the repo itself, so a user only ever has one folder to think about. Tests point LEADMINER_HOME at a
+    It is the repo itself, so a user only ever has one folder to think about. Tests point LEADVARK_HOME at a
     temporary folder, so no test can ever touch a real user's data."""
-    return os.environ.get("LEADMINER_HOME") or REPO
+    return os.environ.get("LEADVARK_HOME") or REPO
 
 
 def data_dir(*parts):
@@ -78,7 +78,7 @@ def billing_today(now_utc=None):
 
 
 class Busy(Exception):
-    """Another miner run holds the run lock."""
+    """Another Leadvark run holds the run lock."""
 
 
 def _lock_handle(fh, block_seconds):
@@ -143,7 +143,7 @@ _RUN_LOCK = {"depth": 0, "lock": None}
 
 
 class run_lock:  # noqa: N801
-    """One miner run at a time on this PC (`run`, `daily`, dry runs). Raises Busy when another process runs.
+    """One Leadvark run at a time on this PC (`run`, `daily`, dry runs). Raises Busy when another process runs.
 
     WHY: two runs at once would both pay for the same places, both write them (duplicate rows; in an Excel file the
     last save wins and the other run's rows are lost), and overwrite each other's spending counts. The Windows
@@ -156,7 +156,7 @@ class run_lock:  # noqa: N801
             try:
                 lock.__enter__()
             except OSError as exc:
-                raise Busy("another miner run is going on right now") from exc
+                raise Busy("another Leadvark run is going on right now") from exc
             _RUN_LOCK["lock"] = lock
         _RUN_LOCK["depth"] += 1
         return self
@@ -170,7 +170,7 @@ class run_lock:  # noqa: N801
 
 
 def run_going():
-    """Is a miner run at work on this PC, in any process? It only looks. WHY NOT TAKE THE LOCK TO SEE IF IT IS FREE:
+    """Is a Leadvark run at work on this PC, in any process? It only looks. WHY NOT TAKE THE LOCK TO SEE IF IT IS FREE:
     a run that starts in that same moment would find it taken and stop."""
     if _RUN_LOCK["depth"]:
         return True
@@ -236,7 +236,7 @@ def load_json(path, default, damaged=_RAISE):
     """The file's content, or `default` when there is none. WHY THE RETRIES: on Windows a file that another process
     is swapping in (save_json) cannot be opened for a split second; one such moment must not crash a run.
 
-    A DAMAGED FILE (docs/DEVELOPER.md, "Files the miner writes"): by default it raises ValueError, for the files whose
+    A DAMAGED FILE (docs/DEVELOPER.md, "Files Leadvark writes"): by default it raises ValueError, for the files whose
     loss could spend money twice or that the user edits (each caller turns that into a plain message). A caller
     that can rebuild the file passes `damaged`: the file is set aside as <name>.damaged and `damaged` is returned."""
     for attempt in range(5):
@@ -618,7 +618,7 @@ def http_text(url, timeout=20, max_bytes=1_500_000):
 
 
 # The address "is this PC online?" is asked of: the one the search has just used. WHY NOT A SITE MADE FOR THIS: an
-# office network can block it while the miner works, and then every dead website would look like a dropped connection
+# office network can block it while Leadvark works, and then every dead website would look like a dropped connection
 # and stop the run. No key is sent and nothing is billed: the bare address answers "404 not found", and any answer
 # means online.
 ONLINE_PAGE = "https://places.googleapis.com/"

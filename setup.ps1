@@ -1,7 +1,7 @@
 # One-time setup on Windows: makes a private Python environment (.venv) inside this folder and installs the three
-# small packages the miner needs. Safe to run again; it only adds what is missing.
+# small packages Leadvark needs. Safe to run again; it only adds what is missing.
 #
-# Why a private environment: the miner's packages never touch any other Python program on the PC, and deleting
+# Why a private environment: Leadvark's packages never touch any other Python program on the PC, and deleting
 # this folder removes everything.
 #
 # Run it from this folder:   powershell -ExecutionPolicy Bypass -File setup.ps1
@@ -38,10 +38,10 @@ function Ask([string]$exe, [string[]]$arguments) {
     } catch { }
 }
 
-# A folder that OneDrive (or another sync tool) keeps in step can lock the miner's files while they sync, and a
-# locked file stops a run. The miner works there, but a plain folder such as C:\LeadsMiner is safer.
+# A folder that OneDrive (or another sync tool) keeps in step can lock Leadvark's files while they sync, and a
+# locked file stops a run. Leadvark works there, but a plain folder such as C:\Leadvark is safer.
 if ($env:OneDrive -and $PSScriptRoot.StartsWith($env:OneDrive, [System.StringComparison]::OrdinalIgnoreCase)) {
-    Write-Host 'Note: this folder is inside OneDrive. Syncing can lock files during a run. A folder outside OneDrive, such as C:\LeadsMiner, is safer.'
+    Write-Host 'Note: this folder is inside OneDrive. Syncing can lock files during a run. A folder outside OneDrive, such as C:\Leadvark, is safer.'
 }
 
 # Python 3.11 or newer: older versions get no security fixes any more (3.10 ended in October 2026), and the fixed
@@ -99,9 +99,9 @@ if ($LASTEXITCODE -ne 0) { Write-Host 'Package install failed (see above). Check
 # The pre-commit hook scans for keys before every commit (only matters if you change the code and use git).
 if (Test-Path '.git') { git config core.hooksPath .githooks | Out-Null }
 
-& .venv\Scripts\python.exe -m miner selftest --setup
+& .venv\Scripts\python.exe -m leadvark selftest --setup
 if ($LASTEXITCODE -ne 0) { Write-Host 'The self-test found a problem (see above).'; Finish 1 }
 Write-Host ''
 Write-Host 'Setup done. Next: open this folder in Claude Code and say "start onboarding".'
-Write-Host 'Your own page: double-click "Open Leads Miner" in this folder. It shows the next step now, and your leads later.'
+Write-Host 'Your own page: double-click "Open Leadvark" in this folder. It shows the next step now, and your leads later.'
 Finish 0

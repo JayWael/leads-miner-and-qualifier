@@ -10,7 +10,7 @@ are kept in one place:
    how to add AI checks for this user's own trade without writing code.
 
 The three rules that matter most, in case you read no further: keys never pass through the chat, nothing that can cost money
-happens without a clear yes from the user, and everything goes through the miner's own commands.
+happens without a clear yes from the user, and everything goes through Leadvark's own commands.
 
 (The setup conversation was tested with Claude Code. With another agent the commands are the same; if something does not work,
 please open an issue.)

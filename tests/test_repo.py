@@ -15,8 +15,8 @@ import unittest
 
 from helpers import REPO
 
-from miner import __main__ as cli
-from miner import calculator, costs, daily, leadnorm, reviews, schedule, selftest, settings, signals
+from leadvark import __main__ as cli
+from leadvark import calculator, costs, daily, leadnorm, reviews, schedule, selftest, settings, signals
 
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import make_template  # noqa: E402
@@ -25,7 +25,7 @@ import scan_secrets  # noqa: E402
 
 def repo_files(exts):
     for root, dirs, files in os.walk(REPO):
-        # Any .venv* folder (the miner's .venv, the audit's .venv-audit) holds other people's packages.
+        # Any .venv* folder (Leadvark's .venv, the audit's .venv-audit) holds other people's packages.
         dirs[:] = [d for d in dirs if d not in (".git", "data", "__pycache__") and not d.startswith(".venv")]
         for f in files:
             if f.endswith(exts):
@@ -148,17 +148,17 @@ class ReadmeCommands(unittest.TestCase):
 
     def test_the_readme_lists_every_command(self):
         # The README promises "nothing hidden": every command must be listed there.
-        with open(os.path.join(REPO, "miner", "__main__.py"), encoding="utf-8") as f:
+        with open(os.path.join(REPO, "leadvark", "__main__.py"), encoding="utf-8") as f:
             commands = set(re.findall(r'add_parser\("([a-z-]+)"', f.read()))
         with open(os.path.join(REPO, "README.md"), encoding="utf-8") as f:
             readme = f.read()
         self.assertGreater(len(commands), 10)
-        missing = sorted(c for c in commands if "-m miner %s" % c not in readme)
+        missing = sorted(c for c in commands if "-m leadvark %s" % c not in readme)
         self.assertEqual(missing, [])
 
     def test_every_command_the_docs_give_really_exists(self):
         # The reverse promise: Claude follows the onboarding files word for word, so a command or option they name
-        # that the miner does not have would stop a user's setup halfway.
+        # that Leadvark does not have would stop a user's setup halfway.
         files = ["README.md", "CLAUDE.md", "AGENTS.md"] + glob.glob(os.path.join(REPO, "docs", "*.md")) + glob.glob(
             os.path.join(REPO, "onboarding", "*.md"))
         p, seen, bad = cli.parser(), 0, []
@@ -166,10 +166,10 @@ class ReadmeCommands(unittest.TestCase):
             with open(os.path.join(REPO, name), encoding="utf-8") as f:
                 lines = f.read().splitlines()
             for n, line in enumerate(lines, 1):
-                for a, b in re.findall(r"-m miner ([^`\n|)]+)|`miner ([a-z][^`\n]*)`", line):
+                for a, b in re.findall(r"-m leadvark ([^`\n|)]+)|`leadvark ([a-z][^`\n]*)`", line):
                     text = re.sub(r"\((or|`)[^)]*\)", "", (a or b).strip().rstrip(".,;:"))
                     text = re.sub(r"<[^>]+>", "X", text).split(" / ")[0].replace("`", "")
-                    if not text or text == "X":                      # "miner <command>" is the generic form
+                    if not text or text == "X":                      # "leadvark <command>" is the generic form
                         continue
                     seen += 1
                     try:
@@ -177,12 +177,12 @@ class ReadmeCommands(unittest.TestCase):
                             p.parse_args(shlex.split(text))                # `--version` prints and exits 0
                     except SystemExit as exc:
                         if exc.code:
-                            bad.append("%s:%d miner %s" % (os.path.basename(name), n, text))
+                            bad.append("%s:%d leadvark %s" % (os.path.basename(name), n, text))
         self.assertGreater(seen, 40)
         self.assertEqual(bad, [])
 
     def test_the_readme_cost_table_is_the_calculators_own(self):
-        # The README's table is printed by `miner estimate --table` with the typical numbers; a change to a price or
+        # The README's table is printed by `leadvark estimate --table` with the typical numbers; a change to a price or
         # a ratio must reach the README too.
         with open(os.path.join(REPO, "README.md"), encoding="utf-8") as f:
             readme = f.read()
@@ -201,13 +201,13 @@ class DecisionsDoc(unittest.TestCase):
         named, missing = 0, []
         for name in set(re.findall(r"`([^`\s]+)`", self.read("docs", "DECISIONS.md"))):
             module, _, thing = name.partition(".")
-            if os.path.exists(os.path.join(REPO, "miner", module + ".py")) and thing and thing != "py":
+            if os.path.exists(os.path.join(REPO, "leadvark", module + ".py")) and thing and thing != "py":
                 named += 1
-                if not hasattr(importlib.import_module("miner." + module), thing):
+                if not hasattr(importlib.import_module("leadvark." + module), thing):
                     missing.append(name)
             elif name.endswith((".py", ".gs", ".html", ".md", ".js")):
                 named += 1
-                if not any(os.path.exists(os.path.join(REPO, d, name)) for d in ("", "miner", "tests", "docs", "apps-script")):
+                if not any(os.path.exists(os.path.join(REPO, d, name)) for d in ("", "leadvark", "tests", "docs", "apps-script")):
                     missing.append(name)
         self.assertEqual(missing, [])
         self.assertGreater(named, 25)
@@ -221,13 +221,13 @@ class DecisionsDoc(unittest.TestCase):
 
     def test_the_errors_daily_never_retries_are_worded_as_they_are_raised(self):
         # daily.py knows them by their words: reworded where they are raised, a hopeless day would be tried three times.
-        code = "".join(self.read("miner", os.path.basename(p)) for p in glob.glob(os.path.join(REPO, "miner", "*.py"))
+        code = "".join(self.read("leadvark", os.path.basename(p)) for p in glob.glob(os.path.join(REPO, "leadvark", "*.py"))
                        if not p.endswith("daily.py"))
         self.assertEqual([words for words in daily.NO_RETRY if words not in code], [])
 
 
 class SettingsDoc(unittest.TestCase):
-    """docs/SETTINGS.md against miner.settings.DEFAULTS. WHY: a default changed in the code and not in the doc is a
+    """docs/SETTINGS.md against leadvark.settings.DEFAULTS. WHY: a default changed in the code and not in the doc is a
     promise the code no longer keeps, and nobody re-reads a table once it is written. The doc's tables say each default in
     backticks; a row may pair several fields with several defaults ("`false` / `100`")."""
 

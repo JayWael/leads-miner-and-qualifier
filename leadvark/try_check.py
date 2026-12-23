@@ -1,4 +1,4 @@
-"""`python -m miner try-check "<name>"`: try one AI check on businesses the miner has already found, before it is used.
+"""`python -m leadvark try-check "<name>"`: try one AI check on businesses Leadvark has already found, before it is used.
 
 WHY
 ---
@@ -109,7 +109,7 @@ def main(name, count=30, left_out=False, fresh=False):
         return 1
     probs = checks.problems(s)
     if probs or not common.read_key("openrouter") or float(s["budgets"]["jev_monthly_usd"] or 0) <= 0:
-        print("Not tried: %s" % ("; ".join(probs) or "this needs an OpenRouter key (python -m miner key openrouter) and a "
+        print("Not tried: %s" % ("; ".join(probs) or "this needs an OpenRouter key (python -m leadvark key openrouter) and a "
                                  "budget above 0 in budgets.jev_monthly_usd"))
         return 1
     need_site = bool(check) and check["looks_at"] == "website"
@@ -127,7 +127,7 @@ def main(name, count=30, left_out=False, fresh=False):
             s, count, left_out, need_site)
     recs = list(db.get_places(list(ids)).values())[:count if fresh else None]
     if not recs:
-        print("No businesses%s to try it on yet: run a dry run first (python -m miner run --count 10 --dry-run)."
+        print("No businesses%s to try it on yet: run a dry run first (python -m leadvark run --count 10 --dry-run)."
               % (" with a website" if need_site else ""))
         return 1
     ask = checks.Checks(common.read_key("openrouter"), s)

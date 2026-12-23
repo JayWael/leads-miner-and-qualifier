@@ -1,6 +1,6 @@
 # The icons on the page
 
-The small pictures on the miner's page (`miner/ui.html`: copy, check, pickaxe and the others) come from
+The small pictures on Leadvark's page (`leadvark/ui.html`: copy, check, pickaxe and the others) come from
 [Lucide](https://lucide.dev), a free icon set. They are drawn with square corners to match the page. Lucide asks for
 its notice to be kept with them. Some of its icons (copy, check, the chevrons, globe, mail, map-pin, minus, plus,
 info and refresh) come from the older Feather set, which asks for the same.

@@ -1,18 +1,18 @@
 # Closer to the ideal customer: a guide for the user's AI agent
 
-You are the AI agent that runs this miner for somebody: Claude Code, Codex or any other. This file is your job after the
+You are the AI agent that runs Leadvark for somebody: Claude Code, Codex or any other. This file is your job after the
 setup, and part of it: **bring the list closer and closer to the user's ideal customer, and find as many of those as the
 area holds.** Two numbers say how it is going:
 
 - **Matching leads a day**: how many of the new leads are businesses the user really wants. This one goes up.
 - **Share that matches**: of the leads looked at, how many match. This one does not go down while the first goes up.
 
-The miner has no idea what a good customer is for this user. You and the user do. Nothing about any trade is built in, on
+Leadvark has no idea what a good customer is for this user. You and the user do. Nothing about any trade is built in, on
 purpose: "takes group bookings" matters to one seller and means nothing to the next. So this guide has no list of
 ready-made checks. It says how to make the right ones.
 
 **The rules in [CLAUDE.md](../CLAUDE.md) hold here too**: the user says yes before a setting changes and before anything can
-cost money, only the miner's own commands, and never a row changed by hand.
+cost money, only Leadvark's own commands, and never a row changed by hand.
 
 ## 1. Write the ideal customer down first
 
@@ -32,7 +32,7 @@ the next agent, can go on from it. Keep these five parts:
 |---|---|
 | **Who** | Two or three sentences in the user's own words. Copy them into `offer.buyers`: the business check uses them word for word. |
 | **Not** | The kinds inside the trade that they do not want, named plainly: "yoga studios", "bed and breakfasts". Copy into `offer.not_buyers`. |
-| **What shows it** | Each thing that makes a business a match, and **where the miner could see it**: the Google listing, the website, the reviews, the opening hours. |
+| **What shows it** | Each thing that makes a business a match, and **where Leadvark could see it**: the Google listing, the website, the reviews, the opening hours. |
 | **What cannot be seen** | Turnover, staff, who their supplier is. Write it down and leave it out of the checks. A question whose answer is not in the text gets a guess. |
 | **Log** | One line for every change: the date, what changed, the two numbers before and after, and that the user said yes. |
 
@@ -43,7 +43,7 @@ Go down this list and stop at the first one that can answer the question:
 1. **A search setting.** The right kinds of business in the right places: `categories`, `area`.
 2. **A free rule** (`leads`): number of reviews, phone, chains, words in the name, Google types. "Too big for me" or "a
    tourist place" is often just `max_reviews`: look at how many reviews the ones they like have. `skip_name_words` is for a
-   word that many names share. One business's own name in it removes that one business and teaches the miner nothing.
+   word that many names share. One business's own name in it removes that one business and teaches Leadvark nothing.
 3. **A free word check** (`signals.website.checks`): when the word alone settles it. On 40 gym websites, every one of the 8
    that had the word "showers", "changing rooms" or "lockers" really had them. Nothing to ask an AI there.
 4. **A built-in AI check** (`checks`): the next section.
@@ -69,7 +69,7 @@ Together the four cost about 8 cents per 1,000 leads. What each got right and wr
 
 ## 4. A check of your own
 
-A check is **data in `settings.json`, never code**, so an update of the miner cannot break it. This one is for somebody who sells
+A check is **data in `settings.json`, never code**, so an update of Leadvark cannot break it. This one is for somebody who sells
 booking software to gyms:
 
 ```json
@@ -131,17 +131,17 @@ Jev's answers:
 ## 5. Try it before you use it
 
 ```
-.venv\Scripts\python.exe -m miner try-check "Takes bookings online"
+.venv\Scripts\python.exe -m leadvark try-check "Takes bookings online"
 ```
 
-It asks about 30 businesses the miner already found in the user's own area (a dry run finds some), and writes nothing to the
+It asks about 30 businesses Leadvark already found in the user's own area (a dry run finds some), and writes nothing to the
 list. **No check gets `leave_out` before this was done**, however good it reads: what it takes out, nobody sees again.
-`miner check` names the checks that were never tried. Then:
+`leadvark check` names the checks that were never tried. Then:
 
 1. **Open `data\checks\<name>.json` and fill in `should_be` for each one yourself, from the website, before you look at Jev's
    answers.** After you have seen them you will agree with them. Use `either` for one that could go both ways. Show the user
    the ones you doubt: they know best who a customer is. If your program asks the user before it opens web pages, say first
-   why you need them. If you may not open any, `data\checks\<name>-websites.json` has the text and the links that the miner
+   why you need them. If you may not open any, `data\checks\<name>-websites.json` has the text and the links that Leadvark
    read; then tell the user that you compared with that and not with the websites themselves.
 2. **Run the same command again.** It asks about the same businesses, and says where Jev and you differ, and what each value of
    `sure` would have done.
@@ -152,7 +152,7 @@ list. **No check gets `leave_out` before this was done**, however good it reads:
 5. **Choose `sure`.** For `leave_out` take the lowest value where nothing the user wants is lost: the user never sees a
    good lead that was left out, while a bad one costs a glance. For `sign` and `note`, 0.7 is a good start.
 
-`miner try-check business` does the same for the built-in business check, with the user's own `buyers` and `not_buyers`.
+`leadvark try-check business` does the same for the built-in business check, with the user's own `buyers` and `not_buyers`.
 
 **Start as a `note`, end as `leave_out`.** Let a new check run a week as a note. When the user has seen the notes and agrees
 with them, ask whether those businesses should stay out from now on.
@@ -164,7 +164,7 @@ A list with only good leads is half the job. The other half is not missing any. 
 1. **What do the rules turn away?** `not_candidates_by_reason` in the newest `data\runs\*.json` counts it. Then look inside:
 
    ```
-   .venv\Scripts\python.exe -m miner try-check business --left-out
+   .venv\Scripts\python.exe -m leadvark try-check business --left-out
    ```
 
    It asks the ideal-customer question about businesses that were **left out**, and names the reason beside each. In one test,
@@ -176,7 +176,7 @@ A list with only good leads is half the job. The other half is not missing any. 
    with the `try-category` command (ONBOARDING.md, stage 7): somebody who sells to gyms may also want climbing halls, boxing
    clubs and dance schools.
 3. **Where else are they?** When the report says that few squares are open, or a category has run dry, suggest the next town.
-4. **A bigger number a day.** Only when the share that matches is good. First `miner estimate --leads-per-day 100` (any
+4. **A bigger number a day.** Only when the share that matches is good. First `leadvark estimate --leads-per-day 100` (any
    number), so that they see the cost.
 
 A check that leaves businesses out does not make the list shorter: the run looks further until it has the number asked for. It
@@ -189,7 +189,7 @@ answered there.)
 1. Ask: "Which of this week's leads were right for you, which were not, and what gave it away?" Their answer is the truth, not
    Jev's and not yours.
 2. Count the two numbers and write them in the log.
-3. **For the wrong ones**, find what they have in common that the miner could have seen. Then section 2, from the top. Do not
+3. **For the wrong ones**, find what they have in common that Leadvark could have seen. Then section 2, from the top. Do not
    block their names one by one: "too big", "part of a group" and "already books online" each need a rule or a check that
    also catches the next one.
 4. **For the best ones**, find what they have in common, and look for more of the same: section 6.
@@ -205,5 +205,5 @@ A changed question gives the businesses it had left out a new chance by itself. 
 ## 8. What it costs
 
 A check costs about 2 to 4 cents per 1,000 businesses, and it stops at `budgets.jev_monthly_usd`. When that is used up the rules
-decide alone until the next month, and the report says so. `miner estimate` shows the monthly cost of the checks that are on.
+decide alone until the next month, and the report says so. `leadvark estimate` shows the monthly cost of the checks that are on.
 Say the number, and get a yes, before you switch one on or raise the limit.

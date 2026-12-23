@@ -4,20 +4,20 @@ or a CSV file.
 WHY AN APPS SCRIPT, NOT A GOOGLE CLOUD LOGIN
 --------------------------------------------
 Writing to Google Sheets from Python normally needs a Google Cloud project, an OAuth consent screen and a login
-token. For a personal project left in Google's "Testing" mode, that token expires every 7 days, so a daily miner
+token. For a personal project left in Google's "Testing" mode, that token expires every 7 days, so a daily run
 would silently stop writing within a week. Instead:
 
 * the user uploads `templates/leads-template.xlsx` to Google Drive and opens it as a Google Sheet;
 * pastes `apps-script/Code.gs` into the sheet (Extensions > Apps Script) and deploys it as a web app that runs as
   them;
-* the miner sends rows to that web app's address with a secret token (in `sheet.json`, git-ignored).
+* Leadvark sends rows to that web app's address with a secret token (in `sheet.json`, git-ignored).
 Nothing depends on anyone else's Google account, and the same script sends the daily email from the user's own
 Gmail (MailApp), so no email setup is needed either.
 
 WHY THE WRITE IS CHECKED AFTERWARDS
 -----------------------------------
 A write can succeed and still be wrong: a shifted column writes cleanly and reports success. So after appending,
-the miner reads the new rows back and compares them with what it sent. The header is checked before every write,
+Leadvark reads the new rows back and compares them with what it sent. The header is checked before every write,
 and the script refuses to write when the sheet's header differs from leadnorm.COLUMNS.
 
 WHY THE FILE ON THE PC IS AN EXCEL FILE, NOT A CSV
@@ -216,7 +216,7 @@ class CsvOutput:
             with open(self.path, encoding="utf-8-sig", newline="") as fh:
                 rd = csv.DictReader(fh)
                 if rd.fieldnames and rd.fieldnames != leadnorm.COLUMNS[:len(rd.fieldnames)]:
-                    raise OutputError("%s has different columns from this version of the miner" % self.path)
+                    raise OutputError("%s has different columns from this version of Leadvark" % self.path)
                 for r in rd:
                     yield {"place_id": r.get("Place ID", ""), "phone": csv_plain(r.get("Phone (international)")),
                            "name": csv_plain(r.get("Business Name")), "street": csv_plain(r.get("Street"))}
@@ -309,7 +309,7 @@ class ExcelOutput:
                 header = [c.value for c in next(ws.iter_rows(min_row=1, max_row=1), ())]
                 if header[:len(leadnorm.COLUMNS)] == leadnorm.COLUMNS:
                     return wb, ws
-                problem = ("%s has different columns from this version of the miner (row 1 of the Leads tab was "
+                problem = ("%s has different columns from this version of Leadvark (row 1 of the Leads tab was "
                            "changed?)" % path)
         except PermissionError as exc:
             problem, cause = LOCKED % path, exc
@@ -439,7 +439,7 @@ def make(settings):
     try:
         cfg = common.load_json(sheet_config_path(), {})
     except ValueError as exc:
-        raise OutputError("sheet.json could not be read (%s): run `python -m miner sheet-setup` again" % exc) from exc
+        raise OutputError("sheet.json could not be read (%s): run `python -m leadvark sheet-setup` again" % exc) from exc
     if not isinstance(cfg, dict) or not cfg.get("url") or not cfg.get("token"):
-        raise OutputError("the Google Sheet is not connected yet: run `python -m miner sheet-setup`")
+        raise OutputError("the Google Sheet is not connected yet: run `python -m leadvark sheet-setup`")
     return SheetOutput(cfg["url"], cfg["token"])

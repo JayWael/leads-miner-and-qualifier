@@ -1,7 +1,7 @@
 # settings.json, field by field
 
 Onboarding writes `settings.json` from the user's answers; nobody has to edit it by hand. Any field left out takes
-the default in `miner/settings.py` (`DEFAULTS`). `python -m miner check` lists anything missing in plain words.
+the default in `leadvark/settings.py` (`DEFAULTS`). `python -m leadvark check` lists anything missing in plain words.
 A finished example: [settings.example.json](../settings.example.json).
 
 ## Top level
@@ -84,7 +84,7 @@ All of these are applied before anything costs money.
 | Field | Meaning | Default |
 |---|---|---|
 | `on` | Fill the *Website Signals* column. | `true` |
-| `no_website_is_signal` | A business with no website of its own counts as a signal. A page on a listing site (a directory, a social network, a restaurant portal) is not a website of its own. Besides its fixed list, the miner treats a site as a listing site when 3 or more unrelated businesses in your area list it. | `false` |
+| `no_website_is_signal` | A business with no website of its own counts as a signal. A page on a listing site (a directory, a social network, a restaurant portal) is not a website of its own. Besides its fixed list, Leadvark treats a site as a listing site when 3 or more unrelated businesses in your area list it. | `false` |
 | `checks` | A list of `{"label": "...", "has": [words]}` (fires when one word is on the site) or `{"label": "...", "lacks": [words]}` (fires when none is; a page with fewer than 50 readable words is not checked for missing words, because its text could not be read). A word counts only where a word starts: `book` is found in "book now" and "booking", never inside "facebook". No https and no mobile layout are always noted ("no mobile layout" only when the page names a viewport nowhere, also not in a script). | `[]` |
 
 ### `hours`, `rating`
@@ -99,7 +99,7 @@ All of these are applied before anything costs money.
 | Field | Meaning | Default |
 |---|---|---|
 | `ads.on`, `ads.google`, `ads.facebook` | Check Google's Ads Transparency Center (by the business's own domain) and Meta's Ad Library (by its Facebook page). | `false`, `true`, `true` |
-| `hiring.on` | Check job ads. The job board tool covers about 60 countries; `miner check` says if yours is not one. | `false` |
+| `hiring.on` | Check job ads. The job board tool covers about 60 countries; `leadvark check` says if yours is not one. | `false` |
 | `hiring.job_titles` | Job titles related to what you sell, in the local language (a business hiring for that work has a current need in that area). | `[]` |
 | `hiring.location` | The town or region to search jobs in. | `""` |
 | `hiring.every_days` | Search the job board at most this often; matches in between use the last search. | `7` |
@@ -143,17 +143,17 @@ not the PC's.
 
 ## Big daily volumes
 
-The miner runs from a handful of leads a day up to 10,000. Before raising `leads.per_run` past a few hundred, ask
+Leadvark runs from a handful of leads a day up to 10,000. Before raising `leads.per_run` past a few hundred, ask
 for the numbers:
 
 ```
-.venv\Scripts\python.exe -m miner estimate --leads-per-day 5000
+.venv\Scripts\python.exe -m leadvark estimate --leads-per-day 5000
 ```
 
-The calculator on your own page ("Open Leads Miner") shows the same numbers. It says what that volume costs a month
+The calculator on your own page ("Open Leadvark") shows the same numbers. It says what that volume costs a month
 (Google, the AI screener, any paid checks), how long each day's run takes, how many days the areas last at that
 pace, and the exact settings to change. It measures your own last run when there is one; otherwise it uses typical
-numbers from the miner's tests and says so. `--table` shows seven volumes from 50 to 10,000 leads a day side by
+numbers from Leadvark's tests and says so. `--table` shows seven volumes from 50 to 10,000 leads a day side by
 side.
 
 What changes at volume:
@@ -187,7 +187,7 @@ What changes at volume:
 
 | Field | Meaning | Default |
 |---|---|---|
-| `days` | `MON` ... `SUN`: the days the miner runs. | Every day |
+| `days` | `MON` ... `SUN`: the days Leadvark runs. | Every day |
 | `time` | Start time, 24-hour, the PC's own clock. | `"09:00"` |
 
-After changing `schedule`, run `python -m miner schedule install` again.
+After changing `schedule`, run `python -m leadvark schedule install` again.

@@ -4,7 +4,7 @@
 
 WHY A FILE AND NOT "MAKE A NEW SHEET"
 -------------------------------------
-The header row must match miner/leadnorm.py COLUMNS exactly, in order: the sheet script refuses to write when it
+The header row must match leadvark/leadnorm.py COLUMNS exactly, in order: the sheet script refuses to write when it
 does not (a moved column would shift every value into the wrong place). Typing 27 headers by hand invites one
 typo. The template also sets text columns to plain text (so "+44..." keeps its "+"), freezes the header, and has a
 "Read me" tab explaining what each column means and that a blank cell means "not checked", never "no".
@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from miner import leadnorm  # noqa: E402
+from leadvark import leadnorm  # noqa: E402
 
 MEANING = {
     "Business Name": "The name on Google.",
@@ -40,8 +40,8 @@ MEANING = {
     "Flags": "Things worth a glance: a small chain, a business with no shop address, a website that was dropped.",
     "Google Maps Link": "Opens the business on Google Maps.",
     "Email Source": "The page the email was found on.",
-    "Found On": "The day the miner added it.",
-    "Place ID": "Google's id for the business. The miner uses it to never add the same business twice.",
+    "Found On": "The day Leadvark added it.",
+    "Place ID": "Google's id for the business. Leadvark uses it to never add the same business twice.",
 }
 
 
@@ -73,13 +73,13 @@ def build(path):
     for row in info.iter_rows(min_row=2):
         row[1].alignment = Alignment(wrap_text=True, vertical="top")
     info.append([])
-    info.append(["", "The miner only ever adds rows at the bottom of the Leads tab. Do not change row 1 or move "
-                     "columns: the miner checks the header and stops if it changed. Add your own columns to the "
+    info.append(["", "Leadvark only ever adds rows at the bottom of the Leads tab. Do not change row 1 or move "
+                     "columns: Leadvark checks the header and stops if it changed. Add your own columns to the "
                      "RIGHT of the last one, or use another tab."])
     # A neutral creator and creation date keep the builder's own name and machine details out of a public file.
     import datetime
     wb.properties.created = wb.properties.modified = datetime.datetime(2026, 1, 1)
-    wb.properties.creator = "leads-miner-and-qualifier"
+    wb.properties.creator = "leadvark"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     wb.save(path)
 

@@ -1,4 +1,4 @@
-"""The AI checks (miner/checks.py): what Jev is asked, what each answer does to a lead, and that without an answer the
+"""The AI checks (leadvark/checks.py): what Jev is asked, what each answer does to a lead, and that without an answer the
 rules decide exactly as they do without Jev. No network: Jev, Google and the websites are fakes."""
 import copy
 import io
@@ -11,7 +11,7 @@ from contextlib import redirect_stdout
 
 from helpers import REPO, HomeCase, SETTINGS, FakeScreener, fake_fetch, places_fixture
 
-from miner import (calculator, checks, common, costs, db, estimate, jev, output, places, preflight, run, screener,
+from leadvark import (calculator, checks, common, costs, db, estimate, jev, output, places, preflight, run, screener,
                    settings as settings_mod, sweep, try_check, website)
 
 BUSINESS, KIND, SITE, EMAIL = "looking for businesses", "which kind it is", "whose website", "whose it is"

@@ -6,7 +6,7 @@ import unittest
 
 from helpers import FakeApify, FakeScreener, HomeCase
 
-from miner import apify, common, db, reviews, screener
+from leadvark import apify, common, db, reviews, screener
 
 
 def rec(pid, texts, rating=2):
@@ -294,7 +294,7 @@ class Screener(HomeCase):
         self.assertEqual(len(out), len(revs))
         self.assertGreater(most[0], 1)                                  # several at once
         self.assertEqual(scr.calls, 10)
-        from miner import costs
+        from leadvark import costs
         self.assertEqual(costs.gemini_calls_today(), 10)                # no call lost between threads
 
     def test_a_failure_keeps_the_batches_already_answered(self):
@@ -383,7 +383,7 @@ class Screener(HomeCase):
         revs = [{"id": "r%d" % i, "text": "Fine."} for i in range(10 * screener.BATCH)]
         with self.assertRaises(screener.ScreenerUnavailable):
             scr.screen(revs, "pests", {"clear": "x", "no": "z"})
-        from miner import costs
+        from leadvark import costs
         self.assertEqual(costs.gemini_calls_today(), 3)
 
     def test_side_by_side_batches_stop_soon_when_the_ai_is_down(self):

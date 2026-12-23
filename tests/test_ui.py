@@ -1,4 +1,4 @@
-"""The page on this PC (miner/ui.py): what it shows, what it starts, and who may ask it."""
+"""The page on this PC (leadvark/ui.py): what it shows, what it starts, and who may ask it."""
 import json
 import os
 import re
@@ -11,7 +11,7 @@ import urllib.request
 
 from helpers import SETTINGS, HomeCase
 
-from miner import (calculator, common, costs, db, leadnorm, preflight, run as run_mod, schedule, settings as settings_mod,
+from leadvark import (calculator, common, costs, db, leadnorm, preflight, run as run_mod, schedule, settings as settings_mod,
                    sweep, ui)
 
 
@@ -41,9 +41,9 @@ class UiCase(HomeCase):
 class TheScenesOfARun(UiCase):
     def test_every_progress_line_of_a_run_has_its_scene(self):
         """The page knows a step by its progress line, so a line reworded in run.py must not lose its picture."""
-        with open(os.path.join(common.REPO, "miner", "ui.html"), encoding="utf-8") as fh:
+        with open(os.path.join(common.REPO, "leadvark", "ui.html"), encoding="utf-8") as fh:
             known = [re.compile(x) for x in re.findall(r"\{is: /(.+?)/, step", fh.read())]
-        with open(os.path.join(common.REPO, "miner", "run.py"), encoding="utf-8") as fh:
+        with open(os.path.join(common.REPO, "leadvark", "run.py"), encoding="utf-8") as fh:
             said = [x % "3 websites" if "%s" in x else x for x in re.findall(r'common\.say\("([^"]+)"', fh.read())]
         self.assertEqual((len(known), len(said)), (5, 5))
         self.assertEqual([[i for i, k in enumerate(known) if k.search(x)] for x in said], [[0], [1], [2], [3], [4]])
@@ -68,7 +68,7 @@ class TheScenesOfARun(UiCase):
     def test_a_run_from_another_window_is_seen_without_disturbing_it(self):
         self.write_settings()
         self.assertFalse(common.run_going())
-        code = "from miner import common\nwith common.run_lock():\n    print('at work', flush=True)\n    input()"
+        code = "from leadvark import common\nwith common.run_lock():\n    print('at work', flush=True)\n    input()"
         with subprocess.Popen([sys.executable, "-c", code], cwd=common.REPO, stdin=subprocess.PIPE, text=True,
                               stdout=subprocess.PIPE, env=dict(os.environ, PYTHONPATH=common.REPO)) as other:
             other.stdout.readline()
@@ -155,7 +155,7 @@ class TheMapOfTheArea(UiCase):
         self.write_settings(area=dict(SETTINGS["area"], areas=[{"name": "Leeds"}]))
         self.assertEqual(ui.ground(), {"areas": [{"name": "Leeds", "squares": []}], "left": 0})
 
-    def test_the_squares_and_the_number_left_are_the_miners_own(self):
+    def test_the_squares_and_the_number_left_are_leadvarks_own(self):
         self.write_settings(area=dict(SETTINGS["area"], areas=[{"name": "Leeds"}]))
         self.box("Leeds", (53.71, -1.59), (53.88, -1.41))                       # two squares by two
         key, day = sweep.category_key(SETTINGS["categories"][0]), common.today().isoformat()
@@ -246,7 +246,7 @@ class WhatThePageShows(UiCase):
 
     def test_a_real_run_keeps_its_first_leads_for_the_page(self):
         # The field the page reads is written by run.py: both names in one test, so neither changes alone.
-        with open(os.path.join(common.REPO, "miner", "run.py"), encoding="utf-8") as fh:
+        with open(os.path.join(common.REPO, "leadvark", "run.py"), encoding="utf-8") as fh:
             self.assertIn('rec["leads"] = ', fh.read())
 
 
@@ -256,7 +256,7 @@ class WhatThePageStarts(UiCase):
         self.write_settings()
 
     def fake_run(self, code):
-        """Runs `code` as if it were the miner, in a real process of its own."""
+        """Runs `code` as if it were Leadvark, in a real process of its own."""
         real = subprocess.Popen
         self.asked = []
         self.patch(ui.subprocess, "Popen", lambda cmd, **kw: (self.asked.append(cmd[2:]),
@@ -267,7 +267,7 @@ class WhatThePageStarts(UiCase):
                       "print('RESULT: 3 new leads added to your CSV file.')")
         self.assertEqual(ui.start_run({"count": 3}), "")
         ui.JOB.proc.wait(20)
-        self.assertEqual(self.asked, [["-m", "miner", "run", "--count", "3"]])
+        self.assertEqual(self.asked, [["-m", "leadvark", "run", "--count", "3"]])
         now = ui.JOB.state()
         self.assertEqual((now["running"], now["ok"], now["line"]), (False, True, "3 new leads added to your CSV file."))
         self.assertEqual(now, dict(ui.JOB.state(), seconds=0))          # nothing changes: the page is not drawn again
@@ -355,7 +355,7 @@ class WhoMayAsk(UiCase):
     def ask(self, path, body=None, token=True, **headers):
         headers = {k.replace("_", "-"): v for k, v in headers.items()}
         if token:
-            headers.setdefault("X-Miner", self.server.token)
+            headers.setdefault("X-Leadvark", self.server.token)
         req = urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, path), data=body, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
@@ -367,7 +367,7 @@ class WhoMayAsk(UiCase):
     def test_only_this_page_can_read_or_press(self):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
         self.assertEqual(self.ask("/api/state")[0], 200)
-        for case in ({"token": False}, {"X_Miner": "guess"}, {"X_Miner": "\u00e9"}, {"Host": "evil.example:%d" % self.port}):
+        for case in ({"token": False}, {"X_Leadvark": "guess"}, {"X_Leadvark": "\u00e9"}, {"Host": "evil.example:%d" % self.port}):
             self.assertEqual(self.ask("/api/state", **case)[0], 403, case)
             self.assertEqual(self.ask("/api/run", b'{"count": 5}', **case)[0], 403, case)
         self.assertEqual(self.ask("/", Host="evil.example")[0], 403)       # nor may it read the word from the page
@@ -393,7 +393,7 @@ class WhoMayAsk(UiCase):
         for bad in ("innerHTML", "insertAdjacentHTML", "document.write"):
             self.assertNotIn(bad, page)
         # Nothing is loaded from the internet: the only addresses are the maker's link and the name of the drawing format.
-        self.assertEqual(re.findall(r"https?://[^\"' ]+", page), ["http://www.w3.org/2000/svg", "https://www.jaywael.com"])
+        self.assertEqual(set(re.findall(r"https?://[^\"' ]+", page)), {"http://www.w3.org/2000/svg", "https://www.jaywael.com"})
 
     def test_the_same_folder_is_recognised_and_another_program_is_not(self):
         self.assertTrue(ui._already_open(self.port))
@@ -414,7 +414,7 @@ class WhoMayAsk(UiCase):
 
 class ProgressLines(unittest.TestCase):
     def test_a_window_that_is_gone_does_not_stop_a_run(self):
-        code = ("import sys; from miner import common; common.say('one'); sys.stderr.close(); common.say('two'); "
+        code = ("import sys; from leadvark import common; common.say('one'); sys.stderr.close(); common.say('two'); "
                 "sys.stderr = None; common.say('three'); print('still here')")
         done = subprocess.run([sys.executable, "-c", code], cwd=common.REPO, capture_output=True, text=True, timeout=60,
                               check=False)

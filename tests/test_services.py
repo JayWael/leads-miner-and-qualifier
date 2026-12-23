@@ -1,4 +1,4 @@
-"""The thin layers between the miner and the outside: Google Places, the Windows scheduler, the sheet setup and the
+"""The thin layers between Leadvark and the outside: Google Places, the Windows scheduler, the sheet setup and the
 pre-run check. No test here makes a network call or touches the real task scheduler: each fakes the one function
 that would.
 
@@ -15,7 +15,7 @@ import unittest
 
 from helpers import HomeCase
 
-from miner import common, costs, output as output_mod, places, preflight, schedule, sheet_setup
+from leadvark import common, costs, output as output_mod, places, preflight, schedule, sheet_setup
 
 
 class FakeHttp:
@@ -133,8 +133,17 @@ class Schedule(HomeCase):
         self.assertIn("-DaysOfWeek Monday,Wednesday,Friday", script)
         self.assertIn("-At '08:30'", script)
         self.assertIn(r"'C:\Users\O''Brien\leads\.venv\Scripts\pythonw.exe'", script)   # quote doubled, not broken
-        self.assertIn("-Argument '-m miner daily'", script)
+        self.assertIn("-Argument '-m leadvark daily'", script)
         self.assertIn("-MultipleInstances IgnoreNew", script)
+
+    def test_the_task_from_before_the_new_name_goes_away(self):
+        # Left alone, it would start a command that no longer exists, beside the new task.
+        self.patch(schedule, "pythonw", lambda: "C:\\leads\\pythonw.exe")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual((schedule.install(), schedule.remove()), (0, 0))
+        for script in self.scripts:
+            self.assertIn("Get-ScheduledTask -TaskName '%s'" % schedule.OLD_TASK, script)
+            self.assertIn("-TaskName '%s'" % schedule.TASK, script)
 
     def test_no_environment_means_no_task(self):
         self.patch(schedule, "pythonw", lambda: "")
@@ -207,7 +216,7 @@ class Preflight(HomeCase):
         self.patch(output_mod.SheetOutput, "ping", lambda self: {"ok": True, "header_ok": True, "rows": 3})
         state, note = {n: (st, no) for n, st, no in preflight.checks()}["Google Sheet"]
         self.assertEqual(state, "UPDATE")
-        self.assertIn("version 1, this miner's is %s" % sheet_setup.script_version(), note)
+        self.assertIn("version 1, Leadvark's is %s" % sheet_setup.script_version(), note)
         self.patch(output_mod.SheetOutput, "ping",
                    lambda self: {"ok": True, "header_ok": True, "rows": 3, "version": sheet_setup.script_version()})
         self.assertEqual({n: st for n, st, _ in preflight.checks()}["Google Sheet"], "READY")
@@ -222,10 +231,10 @@ class Preflight(HomeCase):
 
 
 class Commands(HomeCase):
-    """`python -m miner <command>` as the user (or their Claude) types it."""
+    """`python -m leadvark <command>` as the user (or their Claude) types it."""
 
     def run_cli(self, *argv):
-        from miner import __main__ as cli
+        from leadvark import __main__ as cli
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = cli.main(list(argv))
         return code, out.getvalue()
@@ -253,7 +262,7 @@ if __name__ == "__main__":
 
 
 class ApifyRuns(HomeCase):
-    """A paid Apify run is started at most once, and never left charging after the miner moves on."""
+    """A paid Apify run is started at most once, and never left charging after Leadvark moves on."""
 
     def test_a_timed_out_start_is_not_sent_again(self):
         import socket
@@ -378,7 +387,7 @@ class ApifyRuns(HomeCase):
         self.assertEqual(common.load_json(path, {}), {"n": 1})
 
     def test_a_run_still_going_at_the_deadline_is_aborted_and_fully_counted(self):
-        from miner import apify
+        from leadvark import apify
         http = FakeHttp([{"data": {"id": "r1", "status": "RUNNING", "usageTotalUsd": 0.01}},   # the last poll
                          {"data": {"id": "r1", "status": "ABORTING"}},                         # the abort
                          {"data": {"id": "r1", "status": "ABORTED", "usageTotalUsd": 0.05}}])  # final cost

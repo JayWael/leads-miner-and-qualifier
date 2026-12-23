@@ -3,9 +3,9 @@
 WHY APIFY, AND WHY IT IS OPTIONAL
 ---------------------------------
 Google's API gives up to 5 reviews per place, picked by Google. To find the reviews that mention the user's problem
-among hundreds, the miner can use an Apify actor that searches a place's reviews by keyword. Ads and job posts
+among hundreds, Leadvark can use an Apify actor that searches a place's reviews by keyword. Ads and job posts
 have no free official source either. Apify's free plan gives $5 of usage a month, enough for a small daily run
-(`python -m miner estimate` measures it). But it is a second account, so it stays optional.
+(`python -m leadvark estimate` measures it). But it is a second account, so it stays optional.
 
 HOW SPENDING IS CAPPED (three locks)
 ------------------------------------
@@ -156,7 +156,7 @@ class Apify:
 
     def wait(self, run, timeout_s=1500):
         """Wait for the run to end. A run still going at the deadline is stopped (aborted), so it cannot keep
-        charging after the miner has moved on, and its final cost is read so finish() records all of it."""
+        charging after Leadvark has moved on, and its final cost is read so finish() records all of it."""
         deadline = time.time() + timeout_s
         while run.get("status") in ("READY", "RUNNING") and time.time() < deadline:
             time.sleep(8)
