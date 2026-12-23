@@ -180,6 +180,27 @@ class Questions(ChecksCase):
         self.assertEqual(checks.own_state(self.rec, dict(GROUPS), text="lovely wine"), "")
 
 
+    def test_where_a_button_leads_is_shown_and_counts_as_a_word(self):
+        page = """<h2>Reservas</h2><a class="b" href="https://widget.bookings.example/4e64?x=1"><span>Reservas</span></a>
+            <a href="#"><b>Reservar Mesa</b></a><a href="#menu">Menu</a><a href="mailto:reservas@h.example"><i></i>E-mail reservas</a>
+            <a href="/reservas/">Reservar</a><a href="tel:+351">Ligar</a>
+            <a href="https://maps.app.goo.gl/x">Mapa</a><iframe src="//tables.example/w"></iframe><a href="https://x]/">Odd</a>
+            <script src="https://cdn.bookings.example/w.js"></script><a href="https://www.facebook.com/h"></a>"""
+        links = website.links_in(page, "https://h.example/")
+        self.assertEqual(links, [
+            '"Reservas" leads to widget.bookings.example/4e64', '"Reservar Mesa" is a button that does something on the page itself',
+            '"Menu" jumps to another part of the same page', '"E-mail reservas" writes an email',
+            '"Reservar" leads to this website\'s own page /reservas/', '"Ligar" calls a phone number', '"Mapa" opens a map',
+            "the page shows a window from tables.example/w", "the page loads a program from cdn.bookings.example/w.js"])
+        check = dict(GROUPS, words=["bookings.example"])
+        self.assertIn('Links and buttons there: "Reservas" leads to widget.bookings.example/4e64; the page loads',
+                      checks.own_state(self.rec, check, text="nothing here", links=links))
+        self.assertEqual(checks.links_with(links, ["face"]), [])
+        start = time.monotonic()
+        website.links_in("<a href='/x'>word " * 20000, "https://h.example/")            # every tag left open
+        self.assertLess(time.monotonic() - start, 20)
+
+
 class Websites(ChecksCase):
     rec = Questions.rec
     url = "https://harbourlane.example/"
@@ -238,7 +259,7 @@ class FakeGoogle:
     """Twelve restaurants in one square, 'Diner 0' to 'Diner 11', each with its own phone and website; then nothing."""
 
     def __init__(self):
-        self.calls = 0
+        self.calls, self.no_website = 0, ()
 
     def __call__(self, key, box, category, settings, mask_name="atmosphere", max_pages=3):
         self.calls += 1
@@ -251,6 +272,8 @@ class FakeGoogle:
             p.update(id="ChIJdiner%02d" % i, displayName={"text": "%s Diner %d" % ("BigBurger" if i % 3 == 0 else "Family", i)},
                      internationalPhoneNumber="+44 161 496 07%02d" % i, nationalPhoneNumber="0161 496 07%02d" % i,
                      websiteUri="https://diner%d.example/" % i)
+            if i in self.no_website:
+                p["websiteUri"] = "https://www.facebook.com/diner%d" % i if i % 2 else ""
             for part in p["addressComponents"]:
                 if "street_number" in part["types"]:
                     part.update(longText=str(100 + i), shortText=str(100 + i))
@@ -382,6 +405,24 @@ class WholeRun(ChecksCase):
         self.assertFalse(os.path.exists(output.CsvOutput().path))           # and nothing reached the list
         code, said = tried("something else")
         self.assertIn("There are: business, Groups", said)
+
+    def test_a_website_check_is_tried_where_there_is_a_website_and_named_until_it_was(self):
+        self.google.no_website = range(1, 9)                                # one with none at all, one with a Facebook page, ...
+        raw = self.raw((), [GROUPS])
+        run.run(count=5, raw_settings=raw, dry_run=True)
+        self.write_settings(raw)
+        self.patch(places, "probe_key", lambda *a: (True, ""))
+        self.patch(jev, "check_key", lambda *a: (True, ""))
+
+        def note():
+            return {n: text for n, _, text in preflight.checks()}["AI checks"]
+        self.assertIn("not tried on real businesses yet: Groups", note())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(try_check.main("Groups"), 0)
+        tried = common.load_json(try_check.file_of("Groups"), {})["places"]
+        self.assertTrue(tried)
+        self.assertTrue(all("diner" in p["website"] and "facebook" not in p["website"] for p in tried), tried)
+        self.assertNotIn("not tried", note())
 
 
 class Costs(ChecksCase):

@@ -810,7 +810,7 @@ class OneBadSite(HomeCase):
     def test_an_error_in_the_word_checks_blanks_that_cell_only(self):
         def broken(*a, **k):
             raise AttributeError("'int' object has no attribute 'lower'")
-        self.patch(run.website, "read_site", lambda c, fetch, area_towns, ask: dict(
+        self.patch(run.website, "read_site", lambda c, **kw: dict(
             website.unread_site(c, ""), pages=1, email="info@x.example"))
         self.patch(run.signals, "website_cell", broken)
         site = run.read_and_check_site({"website": "https://x.example/"}, [], self.settings())

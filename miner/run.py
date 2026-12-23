@@ -53,7 +53,7 @@ def read_and_check_site(cand, towns, s, fetch=None, ask=None):
     # One odd website must never stop a run that has already paid for its searches: whatever goes wrong, that
     # site is "not read" and the rest go on.
     try:
-        site = website.read_site(cand, fetch=fetch, area_towns=towns, ask=ask)
+        site = website.read_site(cand, fetch=fetch, area_towns=towns, ask=ask, want_links=bool(ask and ask.wants_links))
     except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
         site = website.unread_site(cand, "the website could not be read (%s)" % type(exc).__name__)
     try:
@@ -62,8 +62,10 @@ def read_and_check_site(cand, towns, s, fetch=None, ask=None):
         site["website_cell"] = ("", False)              # blank = not checked; the email found stays
     if ask:
         site["category"] = ask.category(cand, site["heading"])
-        site["ai"] = [ask.by_listing(cand)] + ([ask.by_website(cand, site["heading"], site["text"])] if site["pages"] else [])
+        site["ai"] = [ask.by_listing(cand)] + ([ask.by_website(cand, site["heading"], site["text"], site.get("links") or ())]
+                                               if site["pages"] else [])
     site["html"] = site["text"] = ""
+    site.pop("links", None)
     return site
 
 

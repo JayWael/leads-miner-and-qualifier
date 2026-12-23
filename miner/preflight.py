@@ -14,8 +14,10 @@ Every live check uses a free route: Google's IDs-only search (unlimited and free
 model list, OpenRouter's page about the key itself, the sheet script's "ping".
 """
 import importlib.util
+import os
 
-from . import apify, common, jev, output as output_mod, places, settings as settings_mod, sheet_setup
+from . import (apify, checks as ai_checks, common, jev, output as output_mod, places, settings as settings_mod, sheet_setup,
+               try_check)
 
 
 def checks():
@@ -49,6 +51,11 @@ def checks():
         add("OpenRouter key (Jev)", "READY" if ok else "BROKEN", msg)
     elif settings_mod.uses_jev(s):
         add("OpenRouter key (Jev)", "MISSING", lost if chosen == "jev" else "the AI checks are not asked without it")
+    if ai_checks.switched_on(s) and not probs:
+        # Said here because a check is written once and then trusted: this list is read after every change of settings.
+        new = [c["name"] for c in ai_checks.own_checks(s) if not os.path.exists(try_check.file_of(c["name"]))]
+        add("AI checks", "READY", "on: %s%s" % (", ".join(ai_checks.switched_on(s)), "; not tried on real businesses yet: %s "
+            "(python -m miner try-check \"%s\", after a dry run)" % (", ".join(new), new[0]) if new else ""))
     gkey = common.read_key("gemini")
     if not gkey:
         if chosen != "jev":

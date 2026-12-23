@@ -75,7 +75,7 @@ Common requests:
 | "Pause it" / "Resume" | `-m miner schedule remove` / `-m miner schedule install`. |
 | "Change my area / categories / signals" | Go back to that onboarding stage, then a 10-lead dry run before the real runs. |
 | "Set my limits for 1,000 leads a day" (their page's calculator suggests this sentence) | `-m miner estimate --leads-per-day 1000`. Explain the cost and what it needs from them (Google Cloud's own daily limit, billing for the AI key). After a clear yes, change exactly the settings it lists. |
-| "These are not the right businesses" / "find more like this one" | [docs/IDEAL-CUSTOMER.md](docs/IDEAL-CUSTOMER.md): the cheapest setting that settles it, tried on real businesses first, then their yes. |
+| "These are not the right businesses" / "find more like this one" | [docs/IDEAL-CUSTOMER.md](docs/IDEAL-CUSTOMER.md): the cheapest setting that settles it, tried on real businesses first, then their yes, and only then the next run. |
 | "Check the emails / websites / skip the chains" (the AI checks), or a check of their own | The same guide, parts 3 to 5. They need the OpenRouter key and a monthly limit: say the cost and get a yes first. |
 | "It stopped working" | `-m miner check`, then `-m miner selftest`, then the last run record. |
 | `miner check` says UPDATE, or the report says the sheet script is out of date | Follow "Updating the script" in [onboarding/google-sheet.md](onboarding/google-sheet.md) with the user. |

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 (2026-12-23)
+
+- **Your own AI checks see where a button leads.** A check on the website now also gets the links and buttons that match its
+  words, so a "Reserve" button that opens a booking service is told apart from a heading or an email address.
+- `miner try-check` on a website check picks only businesses that list a website of their own, and `miner check` names the
+  checks that are on but were never tried on real businesses.
+- The guide for your agent is stricter: try a check before it may leave anybody out, change a setting before the next run,
+  and find a rule for a wrong lead, not just its name.
+
 ## 0.5.0 (2026-12-23)
 
 - **AI checks for your ideal customer.** Four optional questions that Jev answers about each business: is it the kind you want

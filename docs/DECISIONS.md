@@ -216,6 +216,11 @@ guest houses in Edinburgh. Claude sorted them first, one by one, and marked the 
 - **How long the description of the customer is does not matter.** The onboarding asks for a few sentences. On 448 of the places,
   five sentences full of things no listing shows (members, staff, prices) left out 34 of the 48 misfits and none of the 307
   wanted ones; one short sentence left out 31, and 1 wanted one. The same question asked twice differs that much too.
+- **A check of the user's own sees where links and buttons lead, not only the words.** In a setup talk with a pretend user (a
+  seller of table bookings, restaurants in Porto) two places with online booking came back as "yes", but too unsure to
+  count: 0.54 and 0.58. The word "Reservar" stood in the text, and nothing said whether it was a button or a heading. With
+  one line about each matching button the same two came back at 0.98 and 0.92, four others that were asked both ways stayed
+  "yes" and as sure or surer, and the 13 clear-cut gyms stayed right.
 - **Why 0.7 for most:** at 0.6 the business check found 3 more misfits and lost the first wanted one. A lost lead is never
   seen, so the bar stays where none was lost. `not_buyers` has its own, lower one: with one more answer on the list, Jev is
   less sure of each.

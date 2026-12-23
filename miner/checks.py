@@ -266,14 +266,25 @@ def passages(text, words, most=OWN_TEXT):
     return " ... ".join(out)[:most]
 
 
-def own_state(rec, check, heading=("", ""), text=""):
+MAX_LINKS = 8                   # links and buttons a check is shown
+
+
+def links_with(links, words, most=MAX_LINKS):
+    """The links and buttons (website.links_in) with one of these words in their name or their address."""
+    starts = [re.compile(r"(?<!\w)" + re.escape(w.lower())) for w in words]
+    return [x for x in links if any(p.search(x.lower()) for p in starts)][:most]
+
+
+def own_state(rec, check, heading=("", ""), text="", links=()):
     """What Jev is shown for a check of the user's own; '' when the website has none of the check's words."""
     if check["looks_at"] == "listing":
         return listing_with_numbers(rec)
     part = passages(text, check["words"]) if check["words"] else text[:OWN_TEXT]
-    if check["words"] and not part:
+    buttons = links_with(links, check["words"])
+    if check["words"] and not part and not buttons:
         return ""
-    return "%s\n%s\nFrom the website: \"%s\"" % (listing_with_numbers(rec), titles(heading), part)
+    return "%s\n%s\nFrom the website: \"%s\"%s" % (listing_with_numbers(rec), titles(heading), part,
+                                                 "\nLinks and buttons there: %s." % "; ".join(buttons) if buttons else "")
 
 
 def fact_lines(facts, rec):
@@ -377,11 +388,16 @@ class Checks(jev.Jev):
             self._listed[pid] = self._own(listing_with_numbers(rec), [c for c in self.own if c["looks_at"] == "listing"])
         return self._listed[pid]
 
-    def by_website(self, rec, heading, text):
+    @property
+    def wants_links(self):
+        """Does a check need to know where the website's links lead?"""
+        return any(c["looks_at"] == "website" and c["words"] for c in self.own)
+
+    def by_website(self, rec, heading, text, links=()):
         """The own checks that look at the website, once its pages are read."""
         groups = {}                                 # checks that are shown the same text go in one request
         for c in self.own:
-            state = own_state(rec, c, heading, text) if c["looks_at"] == "website" else ""
+            state = own_state(rec, c, heading, text, links) if c["looks_at"] == "website" else ""
             if state:
                 groups.setdefault(state, []).append(c)
         found = [self._own(state, group) for state, group in groups.items()]

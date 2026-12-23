@@ -170,7 +170,8 @@ time, each with its guide. After each, run `miner check` and read its line for t
    On a yes: [openrouter-key.md](openrouter-key.md) if there is no key yet, set the chosen ones to `true`, and ask for the
    most Jev may cost a month [1 dollar] → `budgets.jev_monthly_usd` (one limit for the reviews and the checks together).
    Do not offer checks for their own trade yet: those come after the first runs, from real leads
-   ([docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md)).
+   ([docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md)). If they ask for one now, write it down in
+   `data\ideal-customer.md` and make it after the dry run in stage 9, with `miner try-check "<name>"` on what that run found.
 4. **Apify key** (only if they chose Apify in stage 4): [apify-key.md](apify-key.md). Then `miner key apify`, and
    ask for a monthly cap in dollars [4.50, inside the free $5] → `budgets.apify_monthly_usd`.
 
@@ -229,8 +230,9 @@ nothing to your sheet." Then:
    "Brunavilla"). With `checks.business` on, most of them are already out: go through `left_out_by_ai` in the run record
    with the user instead ("The AI left these out. Is one of them somebody you do want?").
 5. Hold the leads against `data\ideal-customer.md`: "How many of these ten would you really call, and what is wrong with the
-   others?" Change the setting that explains it, and write the number in the file's log. It is the first of the two numbers
-   you will work on from now on.
+   others?" Change the setting that explains it, not the names one by one, and write the number in the file's log. It is
+   the first of the two numbers you will work on from now on. An AI check of their own is made and tried here, before the
+   first real run: parts 4 and 5 of [docs/IDEAL-CUSTOMER.md](../docs/IDEAL-CUSTOMER.md).
 6. `miner estimate`. Show it in plain words: leads a month, Google searches a month against the free 1,000 and their
    budget, Jev and Apify dollars against their caps, how long the areas last. If the plan does not fit, suggest fewer leads
    per run, fewer days, or more areas. If it has a "Google Cloud" line, the daily limit they set in stage 6 is too

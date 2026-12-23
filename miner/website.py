@@ -532,6 +532,63 @@ def name_gone(host):
     return _in_dns(host, "A") == "no such name"
 
 
+MAP_LINK = re.compile(r"https?://(maps\.|goo\.gl/maps|(www\.)?google\.[a-z.]+/maps)")
+MAX_TARGET = 80                 # characters of a link's address: the host and the start of its path say what it is
+
+
+def links_in(html, base):
+    """What the page's links, buttons, windows and programs do, one plain sentence each.
+
+    WHY: "Reservas" in a page's text can be a heading, an email address or a real booking button. Where it leads tells
+    them apart, and that address is nowhere in the visible text. Found in a live test: a restaurant whose button leads to a
+    booking service was taken for one without online booking."""
+    try:
+        from bs4 import BeautifulSoup
+    except ImportError:
+        return []
+    own, out = leadnorm.host_of(base), []
+
+    def address(target):
+        full = urllib.parse.urlsplit(urllib.parse.urljoin(base, target.strip()))
+        host = leadnorm.host_of(full.geturl())
+        return ("this website's own page " + full.path if host == own else host + full.path)[:MAX_TARGET]
+
+    def label(tag):
+        # Only the first words: in a page of unclosed tags every link holds the whole rest of the page.
+        words = []
+        for part in tag.strings:
+            words += part.split()
+            if len(words) > 12:
+                break
+        return " ".join(words or (tag.get("aria-label") or tag.get("title") or "").split())[:60]
+    for tag in BeautifulSoup(html, "html.parser").find_all(["a", "button", "iframe", "script"], limit=3000):
+        target = (tag.get("src" if tag.name in ("iframe", "script") else "href") or "").strip()
+        name, low = label(tag), target.lower()
+        try:
+            if tag.name in ("iframe", "script"):
+                says = target and "the page shows a window from %s" % address(target) if tag.name == "iframe" else (
+                    target and "the page loads a program from %s" % address(target))
+            elif not name:
+                continue
+            elif low.startswith("mailto:"):
+                says = '"%s" writes an email' % name
+            elif MAP_LINK.match(low):              # not its address: "maps.app..." would count as the word "app"
+                says = '"%s" opens a map' % name
+            elif low.startswith("tel:"):
+                says = '"%s" calls a phone number' % name
+            elif low in ("", "#") or low.startswith("javascript:"):
+                says = '"%s" is a button that does something on the page itself' % name
+            elif low.startswith("#"):
+                says = '"%s" jumps to another part of the same page' % name
+            else:
+                says = '"%s" leads to %s' % (name, address(target))
+        except ValueError:
+            continue                               # a malformed address
+        if says and says not in out:
+            out.append(says)
+    return out
+
+
 def _fetch(url):
     """https first, then http. Returns (final_url, html), or (None, reason): "HTTP 403" for a refusal over https,
     "plain HTTP 403" for one over http, "swapped" when only a plain-http page from another site came back (see below),
@@ -636,12 +693,13 @@ def unread_site(rec, why):
             "read_again": False}
 
 
-def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None, ask=None):
+def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None, ask=None, want_links=False):
     """Everything this module learns from one business's website. "read_again" in the answer: what it says may be the
     fault of this PC's own connection (proved), so it is believed only after a second reading (run.read_sites).
 
     `ask` = the AI checks (checks.Checks) when the user switched any on: they are asked only what the rules here cannot
-    settle, and without an answer the rules decide.
+    settle, and without an answer the rules decide. `want_links`: also "links" (links_in), which costs a second look at
+    the page, so only for a check that reads them.
 
     Pure apart from `fetch` (tests pass saved pages), `ask`, `robots` (tests pass a rule; with a saved-page `fetch` every
     page is allowed) and the MX lookup (tests pass check_mx=False)."""
@@ -765,4 +823,6 @@ def read_site(rec, fetch=None, check_mx=True, area_towns=(), robots=None, ask=No
     out["facebook"] = next((fb for fb in (facebook_page(h) for h in htmls) if fb), "")
     out["html"] = "\n".join(htmls)
     out["text"] = "\n".join(visible_text(h) for h in htmls).lower()
+    if want_links:
+        out["links"] = list(dict.fromkeys(x for page, h in page_of.items() for x in links_in(h, page)))
     return out

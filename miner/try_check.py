@@ -17,12 +17,13 @@ import os
 import re
 from collections import Counter
 
-from . import checks, common, filters, geo, jev, run, settings as settings_mod, sweep, website
+from . import checks, common, db, filters, geo, jev, leadnorm, run, settings as settings_mod, sweep, website
 
 TEXT_KEPT = 20000               # characters of a website kept for the next try, so no site is read again for a new wording
 EITHER = "either"               # a should_be for a business that could go both ways: counted nowhere
 # Left out for something no question about the ideal customer changes.
 SETTLED = ("already known", "outside your area", "outside your countries", "not operating")
+UNREAD = {"heading": ["", ""], "text": "", "links": []}         # a website that could not be read
 
 
 def file_of(name):
@@ -30,35 +31,46 @@ def file_of(name):
     return common.data_dir("checks", "%s.json" % re.sub(r"[^\w\-]+", "-", name.lower()).strip("-")[:60])
 
 
-def pick_places(s, count, left_out):
+def has_site(rec):
+    """Does Google list a website for it that is not a Facebook page or a directory?"""
+    url = leadnorm.normalise_url(rec.get("website"))
+    return bool(url) and not website.directory_kind(url)
+
+
+def pick_places(s, count, left_out, need_site=False):
     """{place id: why it was left out ("" when it was not)} for a first try: businesses that passed the rules (leads already
-    written included), or, with `left_out`, the ones the rules or an AI check turned down."""
-    from . import db
-    found = {}
+    written included), or, with `left_out`, the ones the rules or an AI check turned down. `need_site`: only those with a
+    website, for a check that reads it (in some trades most have none, and a try on those says nothing)."""
+    found, rows = {}, []
     for pid, verdict in db.verdicts([sweep.category_key(c) for c in s["categories"]]):
         reason = filters.bucket(verdict)
         if (bool(reason) and reason not in SETTLED) if left_out else (not reason or reason == "already known"):
-            found[pid] = verdict if left_out else ""
-            if len(found) == count:
-                break
+            rows.append((pid, verdict if left_out else ""))
+    for i in range(0, len(rows), 200):             # a few at a time: a big area has tens of thousands
+        recs = db.get_places([pid for pid, _ in rows[i:i + 200]]) if need_site else {}
+        for pid, why in rows[i:i + 200]:
+            if not need_site or has_site(recs.get(pid) or {}):
+                found[pid] = why
+                if len(found) == count:
+                    return found
     return found
 
 
 def read_texts(recs, s, have):
-    """{place id: {"heading", "text"}} for the places whose website is not read yet, added to `have`."""
+    """{place id: {"heading", "text", "links"}} for the places whose website is not read yet, added to `have`."""
     towns = [geo.town_of(a["name"]) for a in s["area"]["areas"] if a.get("name")]
-    todo = [r for r in recs if r["place_id"] not in have]
+    todo = [r for r in recs if "links" not in have.get(r["place_id"], {})]
     if todo:
         common.say("Reading %s" % common.count(len(todo), "website"))
 
     def one(rec):
         try:
-            site = website.read_site(rec, area_towns=towns)
+            site = website.read_site(rec, area_towns=towns, want_links=True)
         except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
-            return {"heading": ["", ""], "text": ""}           # one odd website must not end the try
-        return {"heading": list(site["heading"]), "text": site["text"][:TEXT_KEPT]}
+            return dict(UNREAD)                                # one odd website must not end the try
+        return {"heading": list(site["heading"]), "text": site["text"][:TEXT_KEPT], "links": site.get("links") or []}
     for rec, got in zip(todo, common.map_with_deadline(one, todo, int(s["speed"]["website_workers"]), run.SITE_HARD_SECONDS,
-                                                       lambda r: {"heading": ["", ""], "text": ""})):
+                                                       lambda r: dict(UNREAD))):
         have[rec["place_id"]] = got
     return have
 
@@ -87,7 +99,6 @@ def compare(places, acts, answers):
 
 
 def main(name, count=30, left_out=False, fresh=False):
-    from . import db
     s = settings_mod.load()
     own = {c["name"].lower(): c for c in checks.own_checks(s, only_on=False) if isinstance(c.get("name"), str)} \
         if isinstance(s["checks"].get("own"), list) else {}
@@ -101,6 +112,7 @@ def main(name, count=30, left_out=False, fresh=False):
         print("Not tried: %s" % ("; ".join(probs) or "this needs an OpenRouter key (python -m miner key openrouter) and a "
                                  "budget above 0 in budgets.jev_monthly_usd"))
         return 1
+    need_site = bool(check) and check["looks_at"] == "website"
     path = file_of(name + (" left out" if left_out else ""))
     before = {} if fresh else common.load_json(path, {}, damaged={})
     seen = {p["place_id"]: p for p in before.get("places") or []}
@@ -109,12 +121,14 @@ def main(name, count=30, left_out=False, fresh=False):
         old = common.load_json(path, {}, damaged={}).get("places") or []
         skip = {p["place_id"] for p in old}
         common.replace_file(path, path[:-5] + "-before.json")
-        ids = {p: why for p, why in pick_places(s, count + len(skip), left_out).items() if p not in skip}
+        ids = {p: why for p, why in pick_places(s, count + len(skip), left_out, need_site).items() if p not in skip}
     else:
-        ids = {p: x.get("left_out_because", "") for p, x in seen.items()} or pick_places(s, count, left_out)
+        ids = {p: x.get("left_out_because", "") for p, x in seen.items()} or pick_places(
+            s, count, left_out, need_site)
     recs = list(db.get_places(list(ids)).values())[:count if fresh else None]
     if not recs:
-        print("No businesses to try it on yet: run a dry run first (python -m miner run --count 10 --dry-run).")
+        print("No businesses%s to try it on yet: run a dry run first (python -m miner run --count 10 --dry-run)."
+              % (" with a website" if need_site else ""))
         return 1
     ask = checks.Checks(common.read_key("openrouter"), s)
     texts = {}
@@ -126,8 +140,8 @@ def main(name, count=30, left_out=False, fresh=False):
     question = checks.own_question(check) if check else ask.fits
 
     def one(rec):
-        site = texts.get(rec["place_id"]) or {"heading": ("", ""), "text": ""}
-        state = checks.own_state(rec, check, site["heading"], site["text"]) if check else checks.listing(rec)
+        site = texts.get(rec["place_id"]) or UNREAD
+        state = checks.own_state(rec, check, site["heading"], site["text"], site["links"]) if check else checks.listing(rec)
         if check and check["looks_at"] == "website" and not site["text"]:
             return "", 0.0, "the website could not be read"
         if not state:

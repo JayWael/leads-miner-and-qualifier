@@ -41,7 +41,9 @@ the next agent, can go on from it. Keep these five parts:
 Go down this list and stop at the first one that can answer the question:
 
 1. **A search setting.** The right kinds of business in the right places: `categories`, `area`.
-2. **A free rule** (`leads`): number of reviews, phone, chains, words in the name, Google types.
+2. **A free rule** (`leads`): number of reviews, phone, chains, words in the name, Google types. "Too big for me" or "a
+   tourist place" is often just `max_reviews`: look at how many reviews the ones they like have. `skip_name_words` is for a
+   word that many names share. One business's own name in it removes that one business and teaches the miner nothing.
 3. **A free word check** (`signals.website.checks`): when the word alone settles it. On 40 gym websites, every one of the 8
    that had the word "showers", "changing rooms" or "lockers" really had them. Nothing to ask an AI there.
 4. **A built-in AI check** (`checks`): the next section.
@@ -90,15 +92,15 @@ booking software to gyms:
 }
 ```
 
-Tried on 40 real gyms: 20 websites had one of the words, and Jev agreed with Claude's own reading of them on 13 of the 13 that
+Tried on 40 real gyms: 22 websites had one of the words, and Jev agreed with Claude's own reading of them on 13 of the 13 that
 were clear-cut.
 
 | Field | Meaning |
 |---|---|
 | `name` | Short. The user reads it in their list: "Takes bookings online: yes (AI check)". |
 | `on` | `false` while you try it. The daily run uses only checks that are on. |
-| `looks_at` | `listing`: name, address, Google types, website address, rating and number of reviews. `website`: the same, plus the website's text. |
-| `words` | Only for `website`. Jev sees the passages around these words, and a site with none of them is not asked. Without `words` it sees the start of the site (1,500 characters). |
+| `looks_at` | `listing`: name, address, Google types, website address, rating and number of reviews. `website`: the same, plus the website's text and where its links and buttons lead. |
+| `words` | Only for `website`. Jev sees the passages around these words, and the links and buttons with one of them in their name or address ("Reservas" leads to widget.thefork.com). A site with none of them is not asked. The booking or shop services of the trade are good words too: `thefork`, `opentable`, `calendly`. Without `words` Jev sees the start of the site (1,500 characters) and no links. |
 | `question` | One thing to decide. |
 | `answers` | 2 to 20 answers, each with a sentence that says when it fits. |
 | `do` | What an answer does. `sign`: counts as a signal and shows in *Website Signals*. `note`: shows in *Flags*, counts for nothing. `leave_out`: the business does not reach the list. An answer without a `do` does nothing. |
@@ -133,11 +135,14 @@ Jev's answers:
 ```
 
 It asks about 30 businesses the miner already found in the user's own area (a dry run finds some), and writes nothing to the
-list. Then:
+list. **No check gets `leave_out` before this was done**, however good it reads: what it takes out, nobody sees again.
+`miner check` names the checks that were never tried. Then:
 
 1. **Open `data\checks\<name>.json` and fill in `should_be` for each one yourself, from the website, before you look at Jev's
    answers.** After you have seen them you will agree with them. Use `either` for one that could go both ways. Show the user
-   the ones you doubt: they know best who a customer is.
+   the ones you doubt: they know best who a customer is. If your program asks the user before it opens web pages, say first
+   why you need them. If you may not open any, `data\checks\<name>-websites.json` has the text and the links that the miner
+   read; then tell the user that you compared with that and not with the websites themselves.
 2. **Run the same command again.** It asks about the same businesses, and says where Jev and you differ, and what each value of
    `sure` would have done.
 3. **Read the ones it got wrong and fix the wording**, usually a "Not when...". Change one thing, run it again, compare. On 30
@@ -184,13 +189,16 @@ answered there.)
 1. Ask: "Which of this week's leads were right for you, which were not, and what gave it away?" Their answer is the truth, not
    Jev's and not yours.
 2. Count the two numbers and write them in the log.
-3. **For the wrong ones**, find what they have in common that the miner could have seen. Then section 2, from the top.
+3. **For the wrong ones**, find what they have in common that the miner could have seen. Then section 2, from the top. Do not
+   block their names one by one: "too big", "part of a group" and "already books online" each need a rule or a check that
+   also catches the next one.
 4. **For the best ones**, find what they have in common, and look for more of the same: section 6.
 5. Look at who was left out: `left_out_by_ai` in the run records has every name and reason. Read ten. If one of them was a good
    customer, raise `sure` or fix the wording first. Nothing matters more.
 6. Suggest **one** change, with its reason and its cost, and wait for the yes. Two changes in one week and you cannot tell which
    one helped.
-7. After the next runs compare the numbers. No better: take it out again and write that down, so nobody tries it twice.
+7. **Change first, run after.** "Find me more like these" is no reason to run at once: the same settings bring the same mix.
+   After the next runs compare the numbers. No better: take it out again and write that down, so nobody tries it twice.
 
 A changed question gives the businesses it had left out a new chance by itself. Businesses already in the user's list stay there.
 
